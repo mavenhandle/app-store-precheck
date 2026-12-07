@@ -42,6 +42,9 @@ export function moreInfo(medium = 'cli') {
   };
 }
 
+// Shown only in the terminal report a person reads, never to agents (MCP, --json) or in PR comments.
+export const STAR_LINE = 'Found this useful? Star it so other app developers find it: https://github.com/mavenhandle/agent-plugin';
+
 export function closingLine(medium) {
   const more = moreInfo(medium);
   return `Not checked here: ${NOT_COVERED.join('; ')}. MavenHandle's full scan goes further: ${more.url}`;
@@ -1558,7 +1561,7 @@ const byApp = (r) => {
 };
 const isMulti = (r) => !!(r.apps && (r.apps.length > 1 || (r.apps.length === 1 && r.apps[0].path !== '.')));
 
-export function formatReport(r, { color = false } = {}) {
+export function formatReport(r, { color = false, star = false } = {}) {
   const c = (code, s) => (color ? `\x1b[${code}m${s}\x1b[0m` : s);
   const label = { blocker: c('1;31', 'BLOCKER'), warning: c('1;33', 'WARNING'), info: c('1;36', 'INFO   ') };
   const lines = [];
@@ -1587,6 +1590,7 @@ export function formatReport(r, { color = false } = {}) {
   for (const n of r.notes) lines.push(`Note: ${n}`);
   const s = r.summary;
   lines.push(`${countsText(s)}. Ran locally on ${s.filesScanned} files; nothing was uploaded.`);
+  if (star) lines.push(STAR_LINE);
   lines.push(closingLine(r.more && r.more.url ? new URL(r.more.url).searchParams.get('utm_medium') : 'cli'));
   return lines.join('\n');
 }
@@ -1753,7 +1757,7 @@ function main(argv) {
   try { r = runPrecheck(args.dirs[0] || '.', { medium }); } catch (e) { console.error(e.message); process.exitCode = 2; return; }
   if (args.json) console.log(JSON.stringify(r, null, 2));
   else if (args.markdown) console.log(formatMarkdown(r));
-  else console.log(formatReport(r, { color: process.stdout.isTTY && !process.env.NO_COLOR }));
+  else console.log(formatReport(r, { color: process.stdout.isTTY && !process.env.NO_COLOR, star: true }));
   process.exitCode = exitCodeFor(r, args.failOn);
 }
 

@@ -8,7 +8,7 @@ import { join, dirname } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import {
   runPrecheck, parsePlist, capacitorServerUrl, stripJsComments, handleMcpMessage, formatReport, formatMarkdown, PLAY_TARGET_API,
-  utmMedium, moreInfo, closingLine, parseArgs, exitCodeFor, expoSdkMajor, VERSION, discoverApps, parseGitIndex,
+  utmMedium, moreInfo, closingLine, parseArgs, exitCodeFor, expoSdkMajor, VERSION, discoverApps, parseGitIndex, STAR_LINE,
 } from '../scripts/precheck.mjs';
 
 const here = dirname(fileURLToPath(import.meta.url));
@@ -78,6 +78,9 @@ test('CLI: exit 1 with blockers, footer last, --json parses', () => {
   assert.equal(txt.status, 1);
   const last = txt.stdout.trim().split('\n').pop();
   assert.equal(last, CLOSING_CLI);
+  const all = txt.stdout.trim().split('\n');
+  assert.equal(all[all.length - 2], STAR_LINE, 'star line sits just above the closing line');
+  assert.equal(all.filter((l) => l === STAR_LINE).length, 1);
   assert.match(last, /^Not checked here: .*privacy labels.*Data safety.*store listing.*https:\/\/mavenhandle\.com\/\?utm_source=precheck&utm_medium=cli$/);
   assert.doesNotMatch(txt.stdout.replace(/\$\(PRODUCT_NAME\)/g, ''), /\$|price|buy|upgrade|unlock/i);
   const js = spawnSync(process.execPath, [script, join(fixtures, 'native-clean'), '--json'], { encoding: 'utf8', env: cleanEnv });
@@ -809,4 +812,14 @@ test('Play: Health Connect permissions and an AccessibilityService need declarat
   const p = r.findings.filter((x) => x.id === 'play-restricted-permission');
   assert.ok(p.some((x) => /health\.READ_STEPS/.test(x.what)));
   assert.ok(p.some((x) => /AccessibilityService/.test(x.what)));
+});
+
+test('star line: terminal report only, never MCP, JSON or markdown', () => {
+  const r = runPrecheck(join(fixtures, 'native-clean'), { now: AFTER_DUE });
+  const call = handleMcpMessage({ jsonrpc: '2.0', id: 9, method: 'tools/call', params: { name: 'precheck_app', arguments: { path: join(fixtures, 'native-clean') } } });
+  assert.ok(!JSON.stringify(call).includes('Star it'), 'agents never see the star line');
+  assert.ok(!formatMarkdown(r).includes(STAR_LINE));
+  assert.ok(!JSON.stringify(r).includes('Star it'));
+  const md = spawnSync(process.execPath, [script, join(fixtures, 'native-clean'), '--markdown'], { encoding: 'utf8', env: cleanEnv });
+  assert.ok(!md.stdout.includes(STAR_LINE));
 });
