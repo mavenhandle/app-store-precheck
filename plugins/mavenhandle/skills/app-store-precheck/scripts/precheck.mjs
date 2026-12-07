@@ -654,7 +654,7 @@ function gitTracked(dir) {
 // ---------------------------------------------------------------------------
 // Finding the mobile apps under a folder (a monorepo root holds several)
 // ---------------------------------------------------------------------------
-const MOBILE_JS_DEPS = ['react-native', 'expo', '@capacitor/core', 'cordova-ios', 'cordova-android'];
+const MOBILE_JS_DEPS = ['expo', 'react-native', '@capacitor/core', 'cordova-android', 'cordova-ios'];
 const depsOf = (pkg, dev = true) => ({ ...(pkg && pkg.dependencies), ...(pkg && pkg.optionalDependencies), ...(dev && pkg && pkg.devDependencies) });
 
 /** Folders (relative, '' = the root itself) that hold a mobile app project. */
