@@ -722,3 +722,91 @@ test('git index parser: versions 2 and 4 agree with git ls-files', { skip: !hasG
     assert.equal(parseGitIndex(Buffer.from('nope')), null);
   } finally { rmSync(dir, { recursive: true, force: true }); }
 });
+
+// --- 1.8.0 checks ------------------------------------------------------------
+
+const expoApp18 = (extra = {}) => project({
+  'package.json': JSON.stringify({ dependencies: { expo: '^52.0.0', 'react-native': '0.76.0', ...(extra.deps || {}) } }),
+  'app.json': JSON.stringify({ expo: { name: 'x', ios: { bundleIdentifier: 'a.b', config: { usesNonExemptEncryption: false }, ...(extra.ios || {}) } } }),
+  ...(extra.files || {}),
+});
+
+test('account deletion: sign-up without delete warns; any delete path silences it', () => {
+  const signup = "import { createUserWithEmailAndPassword } from 'firebase/auth';\nexport const reg = (a, e, p) => createUserWithEmailAndPassword(a, e, p);\n";
+  let r = runPrecheck(expoApp18({ files: { 'src/auth.ts': signup } }), { now: AFTER_DUE });
+  const f = r.findings.find((x) => x.id === 'account-deletion-missing');
+  assert.ok(f && f.severity === 'warning' && f.file === 'src/auth.ts');
+  r = runPrecheck(expoApp18({ files: { 'src/auth.ts': signup, 'src/settings.tsx': 'export const del = (u) => deleteUser(u);\n' } }), { now: AFTER_DUE });
+  assert.ok(!r.findings.some((x) => x.id === 'account-deletion-missing'));
+  r = runPrecheck(expoApp18({ files: { 'src/auth.ts': signup, 'src/settings.tsx': "const label = 'Delete account';\n" } }), { now: AFTER_DUE });
+  assert.ok(!r.findings.some((x) => x.id === 'account-deletion-missing'));
+  r = runPrecheck(expoApp18({ files: { 'src/login.ts': 'export const login = () => signInWithEmailAndPassword();\n' } }), { now: AFTER_DUE });
+  assert.ok(!r.findings.some((x) => x.id === 'account-deletion-missing'), 'sign-in alone is not account creation');
+});
+
+test('dev host: an unguarded localhost URL warns; __DEV__, comments, configs and tests do not', () => {
+  let r = runPrecheck(expoApp18({ files: { 'src/api.ts': "export const BASE = 'http://localhost:3000/api';\n" } }), { now: AFTER_DUE });
+  const f = r.findings.find((x) => x.id === 'dev-host-in-shipped-code');
+  assert.ok(f && f.line === 1 && /localhost/.test(f.what));
+  r = runPrecheck(expoApp18({ files: { 'src/api.ts': "export const BASE = __DEV__\n  ? 'http://localhost:3000'\n  : 'https://api.example.com';\n" } }), { now: AFTER_DUE });
+  assert.ok(!r.findings.some((x) => x.id === 'dev-host-in-shipped-code'));
+  r = runPrecheck(expoApp18({ files: {
+    'src/api.ts': "// was http://localhost:3000\nexport const BASE = 'https://api.example.com';\n",
+    'metro.config.js': "module.exports = { server: 'http://localhost:8081' };\n",
+    'src/__tests__/api.test.ts': "const u = 'http://127.0.0.1:9';\n",
+    'scripts/seed.ts': "fetch('http://localhost:54321');\n",
+  } }), { now: AFTER_DUE });
+  assert.ok(!r.findings.some((x) => x.id === 'dev-host-in-shipped-code'));
+  r = runPrecheck(expoApp18({ files: { 'lib/api.dart': "const base = 'http://10.0.2.2:8000';\n" } }), { now: AFTER_DUE });
+  assert.ok(r.findings.some((x) => x.id === 'dev-host-in-shipped-code'));
+});
+
+test('privacy manifest contents: unknown or missing reason codes warn; valid codes pass; tracking with no domains is info', () => {
+  const manifest = (entries, tracking = '') => plist(`<key>NSPrivacyAccessedAPITypes</key><array>${entries}</array>${tracking}`);
+  const entry = (cat, codes) => `<dict><key>NSPrivacyAccessedAPIType</key><string>NSPrivacyAccessedAPICategory${cat}</string>${codes == null ? '' : `<key>NSPrivacyAccessedAPITypeReasons</key><array>${codes.map((c) => `<string>${c}</string>`).join('')}</array>`}</dict>`;
+  const native = (m) => project({ 'App.xcodeproj/project.pbxproj': '// !$*UTF8*$!\n', 'App/Info.plist': plist('<key>ITSAppUsesNonExemptEncryption</key><false/>'), 'App/PrivacyInfo.xcprivacy': m });
+  let r = runPrecheck(native(manifest(entry('UserDefaults', ['CA92.1']) + entry('DiskSpace', ['E174.1']))), { now: AFTER_DUE });
+  assert.ok(!r.findings.some((x) => x.id.startsWith('privacy-manifest-')));
+  r = runPrecheck(native(manifest(entry('UserDefaults', ['DDA9.1']) + entry('SystemBootTime', null))), { now: AFTER_DUE });
+  const bad = r.findings.filter((x) => x.id === 'privacy-manifest-invalid-reason');
+  assert.equal(bad.length, 2);
+  assert.ok(bad.some((x) => /DDA9\.1/.test(x.what)) && bad.some((x) => /no NSPrivacyAccessedAPITypeReasons/.test(x.what)));
+  r = runPrecheck(native(manifest('', '<key>NSPrivacyTracking</key><true/>')), { now: AFTER_DUE });
+  assert.ok(r.findings.some((x) => x.id === 'privacy-manifest-tracking-domains' && x.severity === 'info'));
+  r = runPrecheck(expoApp18({ ios: { privacyManifests: { NSPrivacyAccessedAPITypes: [{ NSPrivacyAccessedAPIType: 'NSPrivacyAccessedAPICategoryFileTimestamp', NSPrivacyAccessedAPITypeReasons: ['XXXX.1'] }] } } }), { now: AFTER_DUE });
+  assert.ok(r.findings.some((x) => x.id === 'privacy-manifest-invalid-reason' && x.file === 'app.json'));
+});
+
+test('debuggable: manifest flag or release build type blocks; debug build type does not', () => {
+  const android = (files) => project({ 'android/build.gradle': '', ...files });
+  let r = runPrecheck(android({ 'android/app/src/main/AndroidManifest.xml': '<manifest><application android:debuggable="true"></application></manifest>' }), { now: AFTER_DUE });
+  assert.ok(r.findings.some((x) => x.id === 'android-debuggable-release' && x.severity === 'blocker'));
+  r = runPrecheck(android({ 'android/app/build.gradle': 'android {\n  buildTypes {\n    debug { debuggable true }\n    release {\n      minifyEnabled true\n      debuggable true\n    }\n  }\n}\n' }), { now: AFTER_DUE });
+  const g = r.findings.find((x) => x.id === 'android-debuggable-release');
+  assert.ok(g && g.line === 6);
+  r = runPrecheck(android({ 'android/app/build.gradle.kts': 'android {\n  buildTypes {\n    getByName("debug") { isDebuggable = true }\n    getByName("release") { isMinifyEnabled = true }\n  }\n}\n' }), { now: AFTER_DUE });
+  assert.ok(!r.findings.some((x) => x.id === 'android-debuggable-release'));
+  r = runPrecheck(android({ 'android/app/src/debug/AndroidManifest.xml': '<manifest><application android:debuggable="true"></application></manifest>' }), { now: AFTER_DUE });
+  assert.ok(!r.findings.some((x) => x.id === 'android-debuggable-release'), 'debug manifests never ship');
+});
+
+test('IAP restore and subscription terms: warn when missing, silent when present', () => {
+  let r = runPrecheck(expoApp18({ deps: { 'react-native-purchases': '^8.0.0' }, files: { 'src/paywall.tsx': 'export const buy = (p) => Purchases.purchasePackage(p);\n' } }), { now: AFTER_DUE });
+  assert.ok(r.findings.some((x) => x.id === 'iap-without-restore'));
+  assert.ok(r.findings.some((x) => x.id === 'subscription-terms-missing'));
+  r = runPrecheck(expoApp18({ deps: { 'react-native-purchases': '^8.0.0' }, files: { 'src/paywall.tsx': "export const restore = () => Purchases.restorePurchases();\nconst t = 'Terms of Use';\n" } }), { now: AFTER_DUE });
+  assert.ok(!r.findings.some((x) => x.id === 'iap-without-restore' || x.id === 'subscription-terms-missing'));
+  r = runPrecheck(expoApp18({ deps: { 'react-native-iap': '^12.0.0' }, files: { 'src/shop.tsx': "await requestPurchase({ sku: 'coins' });\nconst r = await getAvailablePurchases();\n" } }), { now: AFTER_DUE });
+  assert.ok(!r.findings.some((x) => x.id === 'iap-without-restore'));
+  assert.ok(!r.findings.some((x) => x.id === 'subscription-terms-missing'), 'consumables only: no subscription evidence');
+});
+
+test('Play: Health Connect permissions and an AccessibilityService need declarations', () => {
+  const r = runPrecheck(project({
+    'android/build.gradle': '',
+    'android/app/src/main/AndroidManifest.xml': '<manifest><uses-permission android:name="android.permission.health.READ_STEPS"/><application><service android:name=".Helper" android:permission="android.permission.BIND_ACCESSIBILITY_SERVICE" android:exported="false"/></application></manifest>',
+  }), { now: AFTER_DUE });
+  const p = r.findings.filter((x) => x.id === 'play-restricted-permission');
+  assert.ok(p.some((x) => /health\.READ_STEPS/.test(x.what)));
+  assert.ok(p.some((x) => /AccessibilityService/.test(x.what)));
+});

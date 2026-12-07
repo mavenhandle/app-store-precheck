@@ -72,6 +72,14 @@ checked and never count as evidence that the app uses something.
 | `ipad-orientations`: the iOS target includes iPad, its iPad orientations leave some out and `UIRequiresFullScreen` is not set (info when it relies on that deprecated key) | warning | Apple TN3192, ITMS-90474 |
 | `signing-material-committed`: a release keystore, `.p12`, `.p8`, `key.properties` or gradle signing passwords, or a Google service account key is tracked in git (read from `.git/index`; the standard `debug.keystore` and `google-services.json` / `GoogleService-Info.plist` never count, and no value is printed) | warning | Android app signing, Flutter docs |
 | `tracking-sdk-without-att`: an ads or attribution SDK and no `NSUserTrackingUsageDescription` (these SDKs work without ATT, so this only matters if you track) | info | Apple 5.1.2(i) |
+| `account-deletion-missing`: the app's code creates accounts (Firebase, Supabase, Amplify, Clerk or native sign-up calls) and nothing looks like a way to delete one (heuristic) | warning | Apple 5.1.1(v), Google Play account deletion |
+| `dev-host-in-shipped-code`: `localhost`, `127.0.0.1`, `10.0.2.2`, a `192.168.x.x` address or an ngrok host in app code, not behind `__DEV__` / `kDebugMode` / `#if DEBUG` (build configs, scripts and tests are skipped) | warning | Apple 2.1 |
+| `privacy-manifest-invalid-reason`: a declared required-reason category has no reason code, or a code that is not one of Apple's for that category (also checks Expo `ios.privacyManifests`) | warning | Apple required reason API, ITMS-91053 |
+| `android-debuggable-release`: `android:debuggable="true"` in the main manifest, or `debuggable true` in the release build type | blocker | Android release preparation |
+| `iap-without-restore`: an in-app purchase library or StoreKit code and no restore call | warning | Apple 3.1.1 |
+| `subscription-terms-missing`: a subscription library or subscription API and no Terms of Use / EULA link in the app code | warning | Apple 3.1.2 |
+| `play-restricted-permission` also covers Health Connect (`android.permission.health.*`) and an `AccessibilityService` | warning | Google Play Health apps declaration, AccessibilityService policy |
+| `privacy-manifest-tracking-domains`: `NSPrivacyTracking` is true with no tracking domains | info | Apple privacy manifest |
 | `export-compliance-key-missing`, `asc-age-rating-questions` | info | Apple docs and developer news |
 
 Account deletion (5.1.1(v)) is not checked: whether an app "supports account creation"

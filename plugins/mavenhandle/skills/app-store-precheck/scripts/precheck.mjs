@@ -13,7 +13,7 @@ import { readdirSync, readFileSync, statSync, lstatSync, realpathSync } from 'no
 import { join, relative, resolve, basename, extname, sep } from 'node:path';
 import { pathToFileURL, fileURLToPath } from 'node:url';
 
-export const VERSION = '1.7.0';
+export const VERSION = '1.8.0';
 export const MORE_URL = 'https://mavenhandle.com';
 // What these local file checks do not look at; said once, in the closing line.
 export const NOT_COVERED = Object.freeze([
@@ -111,7 +111,7 @@ const SKIP_DIRS = new Set([
 // Folders that hold tests, fixtures, demos or tooling, never the shipped app.
 // Nothing in them counts as a finding or as evidence that a capability is used.
 const NON_APP_DIRS = new Set([
-  'test', 'tests', '__tests__', '__test__', '__mocks__', 'mocks', '__fixtures__', 'fixtures',
+  'tests', 'test', '__test__', '__tests__', 'mocks', '__mocks__', 'fixtures', '__fixtures__',
   'spec', 'specs', 'e2e', 'benchmark', 'benchmarks', 'bench', 'seed', 'seeds', 'stories', '__stories__',
   'storybook', 'example', 'examples', 'androidTest', 'testFixtures', 'integration_test', 'test_driver',
 ]);
@@ -527,6 +527,12 @@ const PLAY_RESTRICTED = [
     ref: 'https://support.google.com/googleplay/android-developer/answer/13392821',
   },
   {
+    match: (n) => /^health\.[A-Z_]+$/.test(n),
+    form: 'the Health apps declaration (Health Connect data types)', policy: 'Health Connect permissions', topic: 'play-restricted',
+    why: 'Google Play: an app that requests Health Connect permissions must complete the Health apps declaration in Play Console, say which data types it reads or writes and why, and request only the ones its core features use. Without it the release is rejected.',
+    ref: 'https://support.google.com/googleplay/android-developer/answer/14738291',
+  },
+  {
     match: (n) => n === 'READ_MEDIA_IMAGES' || n === 'READ_MEDIA_VIDEO',
     form: 'the Photo and video permissions declaration', policy: 'Photo and Video Permissions', topic: 'play-photo-video',
     why: 'Google Play: apps targeting Android 13+ "may only request the READ_MEDIA_IMAGES and READ_MEDIA_VIDEO permissions if system pickers (like the Android Photo Picker) are not sufficient", and must "submit a Play Console declaration".',
@@ -543,6 +549,27 @@ const SIWA_DEPS = ['expo-apple-authentication', '@invertase/react-native-apple-a
 const SOCIAL_LOGIN_DEPS = ['@react-native-google-signin/google-signin', 'google_sign_in', 'flutter_facebook_auth', '@codetrix-studio/capacitor-google-auth'];
 const TRACKING_SDKS = ['react-native-google-mobile-ads', 'google_mobile_ads', 'react-native-fbsdk-next', 'facebook_app_events', 'react-native-appsflyer', 'appsflyer_sdk', 'react-native-adjust'];
 const PAYMENT_SDKS = ['@stripe/stripe-react-native', 'flutter_stripe', '@capacitor-community/stripe', 'react-native-razorpay', 'razorpay_flutter', 'react-native-paypal', 'react-native-braintree'];
+// Account creation and deletion in app code (Firebase, Supabase, Amplify, Clerk, native).
+const SIGNUP_EVIDENCE = /\bcreateUserWithEmailAndPassword\b|\bauth\.signUp\s*\(|\bsignUp\.create\s*\(|\bsignUp\s*\(\s*\{|\bcreateUser\(\s*email\s*:|\bAuth\.auth\(\)\.createUser\b|\bregisterWithEmail\w*\s*\(/;
+const DELETE_EVIDENCE = /\bdeleteUser\s*\(|\bcurrentUser\s*[!?]?\s*\.delete\s*\(|\buser\s*[!?]?\s*\.delete\s*\(|\bdelete[_-]?(my[_-]?)?account|\bdelete\s+(my\s+|your\s+)?account\b|\bremove[_-]?account\b|\bclose[_-]?account\b|\baccount[_-]?deletion\b/i;
+// Development-only addresses that must not ship.
+const DEV_HOST = /\bhttps?:\/\/(localhost|127\.0\.0\.1|0\.0\.0\.0|10\.0\.2\.2|192\.168\.\d{1,3}\.\d{1,3}|[a-z0-9-]+\.ngrok(?:-free)?\.(?:io|app|dev))(?::\d+)?/i;
+const DEV_GUARD = /__DEV__|kDebugMode|kReleaseMode|\bprocess\.env\.NODE_ENV\b|import\.meta\.env\.(DEV|MODE)|\bisDev\w*\b|\bisDebug\w*\b|BuildConfig\.DEBUG|#if\s+DEBUG|\bdevelopment\b/;
+const DEV_HOST_SKIP_FILE = /(^|\/)(scripts|server|backend|supabase|functions|tools|\.storybook)\/|(^|\/)[^/]*\.config\.[cm]?[jt]s$|(^|\/)setupProxy\.[jt]s$/;
+// In-app purchase restore and subscription terms.
+const RESTORE_EVIDENCE = /\brestore\w*\s*\(|\bAppStore\.sync\s*\(|\bgetAvailablePurchases\s*\(|\brestoreCompletedTransactions\b|restore purchases?/i;
+const SUBSCRIPTION_DEPS = ['react-native-purchases', 'purchases_flutter', '@revenuecat/purchases-capacitor'];
+const SUBSCRIPTION_EVIDENCE = /\brequestSubscription\s*\(|\bgetSubscriptions\s*\(|\bfetchSubscriptions\s*\(|\bsubscriptionPeriod\b|\bProduct\.SubscriptionInfo\b|\bsubscriptionGroupID\b/;
+const TERMS_EVIDENCE = /terms\s+(of\s+)?(use|service)|\bEULA\b|stdeula|terms[_-]?of[_-]?(use|service)|termsOf(Use|Service)|\/terms\b/i;
+// Apple's reason codes per required-reason category (Describing use of required reason API).
+const RRA_REASONS_VERIFIED = '2026-12-08';
+const RRA_REASONS = {
+  NSPrivacyAccessedAPICategoryFileTimestamp: ['DDA9.1', 'C617.1', '3B52.1', '0A2A.1'],
+  NSPrivacyAccessedAPICategorySystemBootTime: ['35F9.1', '8FFB.1', '3D61.1'],
+  NSPrivacyAccessedAPICategoryDiskSpace: ['85F4.1', 'E174.1', '7D9E.1', 'B728.1'],
+  NSPrivacyAccessedAPICategoryActiveKeyboards: ['3EC4.1', '54BD.1'],
+  NSPrivacyAccessedAPICategoryUserDefaults: ['CA92.1', '1C8F.1', 'C56D.1', 'AC6B.1'],
+};
 const IAP_DEPS = ['react-native-iap', 'expo-iap', 'react-native-purchases', 'purchases_flutter', 'in_app_purchase', '@revenuecat/purchases-capacitor', 'cordova-plugin-purchase', 'expo-in-app-purchases'];
 
 /** XML comments replaced by spaces, so offsets and line numbers still match. */
@@ -600,7 +627,7 @@ export function parseGitIndex(buf) {
 function gitTracked(dir) {
   let d;
   try { d = realpathSync(dir); } catch { return null; }
-  for (let i = 0; i < 64; i++) {
+  for (let hops = 0; hops < 64; hops++) {
     const dot = join(d, '.git');
     let gitDir = null;
     try {
@@ -1200,6 +1227,57 @@ function checkApp(root, view, { now, isTracked, workspaces }) {
     });
   }
 
+  // An AccessibilityService is declared on the <service>, not as a uses-permission.
+  for (const [f, raw] of manifestText) {
+    const t = blankXmlComments(raw);
+    const m = /<service\b[^>]*android:permission\s*=\s*"android\.permission\.BIND_ACCESSIBILITY_SERVICE"[^>]*>/.exec(t);
+    if (!m || /\btools:node\s*=\s*"(remove|removeAll)"/.test(m[0])) continue;
+    add({
+      id: 'play-restricted-permission', severity: 'warning', file: f, line: lineAt(raw, m.index), topic: 'play-restricted',
+      what: `${xmlAttr(m[0], 'android:name') || 'A service'} is an AccessibilityService (BIND_ACCESSIBILITY_SERVICE), which Google Play restricts.`,
+      why: 'Google Play: apps that use the AccessibilityService API must declare it in Play Console, show a prominent disclosure and get consent before turning it on, and use it only for purposes the policy allows. Apps that are not accessibility tools need an approved use case.',
+      fix: 'Keep it only if the feature needs it, then complete the AccessibilityService declaration in Play Console and add the in-app disclosure. If a library adds it and you do not use it, remove the service with tools:node="remove".',
+      guideline: 'Google Play policy: Use of the AccessibilityService API',
+      ref: 'https://support.google.com/googleplay/android-developer/answer/10964491',
+    });
+    break;
+  }
+
+  // --- rule: debuggable release build ---------------------------------------
+  for (const [f, raw] of manifestText) {
+    const m = /android:debuggable\s*=\s*"true"/.exec(blankXmlComments(raw));
+    if (!m) continue;
+    add({
+      id: 'android-debuggable-release', severity: 'blocker', file: f, line: lineAt(raw, m.index),
+      what: 'The main AndroidManifest.xml sets android:debuggable="true", so release builds are debuggable too.',
+      why: 'Play Console refuses to upload a debuggable APK or App Bundle. Android: remove android:debuggable from the manifest and let the build type set it.',
+      fix: 'Delete android:debuggable from src/main/AndroidManifest.xml. Debug builds are already debuggable through the debug build type.',
+      guideline: 'Android: prepare your app for release',
+      ref: 'https://developer.android.com/studio/publish/preparing',
+    });
+  }
+  for (const f of gradleFiles) {
+    const raw = readText(root, f) || '';
+    const t = stripJsComments(raw.replace(/\/\*[\s\S]*?\*\//g, (c) => c.replace(/[^\n]/g, ' ')));
+    for (const m of t.matchAll(/(?:\brelease\b|getByName\(\s*["']release["']\s*\))\s*\{/g)) {
+      const open = m.index + m[0].length - 1;
+      let depth = 0, end = open;
+      for (; end < t.length; end++) { if (t[end] === '{') depth++; else if (t[end] === '}' && --depth === 0) break; }
+      const body = t.slice(open, end);
+      const d = /\b(?:isDebuggable\s*=\s*true|debuggable\s*(?:=\s*)?true)\b/.exec(body);
+      if (!d) continue;
+      add({
+        id: 'android-debuggable-release', severity: 'blocker', file: f, line: lineAt(t, open + d.index),
+        what: 'The release build type is set to debuggable.',
+        why: 'Play Console refuses to upload a debuggable APK or App Bundle.',
+        fix: 'Remove debuggable true (isDebuggable = true) from the release build type.',
+        guideline: 'Android: prepare your app for release',
+        ref: 'https://developer.android.com/studio/publish/preparing',
+      });
+      break;
+    }
+  }
+
   // --- rule: iPad orientations (multitasking) ------------------------------
   if (ios) {
     const seen = new Set();
@@ -1298,6 +1376,109 @@ function checkApp(root, view, { now, isTracked, workspaces }) {
         fix: 'If the payments are for physical goods or real-world services (deliveries, bookings, rides), this is fine: say so in the review notes. If anything digital is sold in the app, sell it through in-app purchase (StoreKit, react-native-iap, expo-iap, RevenueCat or in_app_purchase).',
         guideline: 'Apple 3.1.1, 3.1.3(e)',
         ref: `${GUIDELINES_URL}#in-app-purchase`,
+      });
+    }
+  }
+
+  // --- rule: account creation without account deletion (5.1.1(v)) ---------
+  const signUp = sources.find((s) => SIGNUP_EVIDENCE.test(s.text));
+  if (signUp && (ios || android) && !sources.some((s) => DELETE_EVIDENCE.test(s.text))) {
+    add({
+      id: 'account-deletion-missing', severity: 'warning', file: signUp.file, topic: 'account-deletion',
+      what: `${signUp.file} creates user accounts, and nothing in the app's code looks like a way for users to delete their account.`,
+      why: 'Apple 5.1.1(v): an app that supports account creation must also let users start deleting their account from inside the app; deactivating or signing out is not enough. Google Play requires the same in the app, plus a web page where users can request deletion, entered in the Data safety form.',
+      fix: 'Add a "Delete account" option (usually in settings) that deletes the account and its data, or starts that process. For Google Play, also publish a deletion request page and add its URL in Play Console. If deletion already exists under another name, ignore this.',
+      guideline: 'Apple 5.1.1(v); Google Play account deletion requirements',
+      ref: 'https://developer.apple.com/support/offering-account-deletion-in-your-app/',
+    });
+  }
+
+  // --- rule: development hosts in shipped code -------------------------------
+  const devHits = [];
+  for (const s of sources) {
+    if (DEV_HOST_SKIP_FILE.test(s.file)) continue;
+    const lines = s.text.split('\n');
+    for (let i = 0; i < lines.length && devHits.length < 3; i++) {
+      const m = DEV_HOST.exec(lines[i]);
+      if (!m || /^\s*(\/\/|\*|\/\*|#)/.test(lines[i])) continue;
+      const context = lines.slice(Math.max(0, i - 3), i + 1).join('\n');
+      if (DEV_GUARD.test(context)) continue;
+      devHits.push({ file: s.file, line: i + 1, host: m[1] });
+      break;
+    }
+    if (devHits.length >= 3) break;
+  }
+  if (devHits.length) {
+    add({
+      id: 'dev-host-in-shipped-code', severity: 'warning', file: devHits[0].file, line: devHits[0].line,
+      what: `App code points at a development address: ${devHits.map((h) => `${h.host} (${h.file}:${h.line})`).join(', ')}.`,
+      why: 'On a reviewer\'s device that address is unreachable (or is the device itself), so sign-in and data screens fail. Apple 2.1 rejects apps that crash or show errors in review; Google Play rejects broken functionality the same way.',
+      fix: 'Point release builds at your production server, and keep local addresses behind a debug-only check (__DEV__, kDebugMode, #if DEBUG) or in a development environment file that release builds do not use.',
+      guideline: 'Apple 2.1 (app completeness)',
+      ref: `${GUIDELINES_URL}#app-completeness`,
+    });
+  }
+
+  // --- rule: privacy manifest contents (reason codes, tracking) -------------
+  const manifestDocs = manifests.map((f) => ({ file: f, v: parsePlist(readText(root, f) || '') }));
+  if (expo && expo.ios && expo.ios.privacyManifests && typeof expo.ios.privacyManifests === 'object') manifestDocs.push({ file: 'app.json', v: expo.ios.privacyManifests });
+  for (const { file, v } of manifestDocs) {
+    if (!v || typeof v !== 'object') continue;
+    for (const e of Array.isArray(v.NSPrivacyAccessedAPITypes) ? v.NSPrivacyAccessedAPITypes : []) {
+      const cat = e && e.NSPrivacyAccessedAPIType;
+      if (typeof cat !== 'string') continue;
+      const reasons = e.NSPrivacyAccessedAPITypeReasons;
+      const known = RRA_REASONS[cat];
+      const bad = Array.isArray(reasons) && known ? reasons.filter((r) => !known.includes(r)) : [];
+      if (Array.isArray(reasons) && reasons.length && !bad.length) continue;
+      add({
+        id: 'privacy-manifest-invalid-reason', severity: 'warning', file,
+        what: !Array.isArray(reasons) || !reasons.length
+          ? `${shortCategory(cat)} is declared with no NSPrivacyAccessedAPITypeReasons.`
+          : `${shortCategory(cat)} lists reason code${bad.length > 1 ? 's' : ''} ${bad.join(', ')}, which ${bad.length > 1 ? 'are' : 'is'} not among Apple's codes for that category (${known.join(', ')}; read ${RRA_REASONS_VERIFIED}).`,
+        why: 'Each declared required-reason category needs at least one of Apple\'s approved reason codes for that category. App Store Connect checks the manifest at upload and emails the problem (ITMS-91053/91056) instead of accepting the build.',
+        fix: 'Pick the code from Apple\'s list that matches how your code uses the API. If Apple has added the code since this tool was updated, ignore this.',
+        guideline: 'Apple privacy manifest (required reason API)',
+        ref: RRA_DOC,
+      });
+    }
+    if (v.NSPrivacyTracking === true && !(Array.isArray(v.NSPrivacyTrackingDomains) && v.NSPrivacyTrackingDomains.length)) {
+      add({
+        id: 'privacy-manifest-tracking-domains', severity: 'info', file,
+        what: 'NSPrivacyTracking is true but NSPrivacyTrackingDomains is empty.',
+        why: 'Apple: when the app tracks, list the domains it connects to for tracking, so iOS can block them until the user allows tracking through App Tracking Transparency. An empty list means nothing is blocked.',
+        fix: 'Add the tracking domains your SDKs use (from each SDK\'s own privacy manifest or documentation), or set NSPrivacyTracking to false if the app does not track.',
+        guideline: 'Apple privacy manifest (tracking domains)',
+        ref: 'https://developer.apple.com/documentation/bundleresources/privacy-manifest-files',
+      });
+    }
+  }
+
+  // --- rules: in-app purchase restore and subscription terms (3.1.1, 3.1.2) --
+  if (ios) {
+    const iapLibs = IAP_DEPS.filter((d) => runtimeDeps.has(d));
+    const storeKit = sourceMatches(/\bimport\s+StoreKit\b|@import\s+StoreKit\b|\bSKPaymentQueue\b|\bProduct\.products\s*\(/, true);
+    if ((iapLibs.length || storeKit) && !sources.some((s) => RESTORE_EVIDENCE.test(s.text))) {
+      add({
+        id: 'iap-without-restore', severity: 'warning', file: storeKit ? storeKit.file : (has('pubspec.yaml') && !has('package.json') ? 'pubspec.yaml' : 'package.json'), topic: 'external-payments',
+        what: `The app sells in-app purchases (${iapLibs.length ? iapLibs.join(', ') : 'StoreKit'}) and nothing in its code restores previous purchases.`,
+        why: 'Apple 3.1.1: apps should give users a way to restore restorable in-app purchases (subscriptions and non-consumables), and App Review checks for a "Restore Purchases" control. Consumables alone do not need one.',
+        fix: 'Add a "Restore Purchases" button (for example in settings or on the paywall) that calls your library\'s restore function, such as restorePurchases(), AppStore.sync() or getAvailablePurchases().',
+        guideline: 'Apple 3.1.1',
+        ref: `${GUIDELINES_URL}#in-app-purchase`,
+      });
+    }
+    const subLib = SUBSCRIPTION_DEPS.filter((d) => runtimeDeps.has(d));
+    const subCode = sources.find((s) => SUBSCRIPTION_EVIDENCE.test(s.text));
+    const termsInApp = sources.some((s) => TERMS_EVIDENCE.test(s.text)) || (has('app.json') && TERMS_EVIDENCE.test(readText(root, 'app.json') || ''));
+    if ((subLib.length || subCode) && !termsInApp) {
+      add({
+        id: 'subscription-terms-missing', severity: 'warning', file: subCode ? subCode.file : 'package.json', topic: 'external-payments',
+        what: `The app sells subscriptions (${subLib.length ? subLib.join(', ') : subCode.file}) and its code has no link to Terms of Use (EULA).`,
+        why: 'Apple 3.1.2: an app that offers auto-renewable subscriptions must show, before purchase, what the user gets, the price and period, and working links to the Terms of Use (EULA) and the privacy policy. A missing Terms link is one of the most common subscription rejections.',
+        fix: 'On the paywall, add links to your Terms of Use (or Apple\'s standard EULA, https://www.apple.com/legal/internet-services/itunes/dev/stdeula/) and your privacy policy, and add the same links to the App Store description or the EULA field in App Store Connect.',
+        guideline: 'Apple 3.1.2',
+        ref: 'https://developer.apple.com/app-store/subscriptions/',
       });
     }
   }

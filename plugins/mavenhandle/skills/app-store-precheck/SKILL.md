@@ -41,12 +41,19 @@ and examples are never checked or used as evidence.
 | `privacy-manifest-expo` | warning before Expo SDK 51 when a dependency uses a required-reason API, else info | Apple required reason API, Expo privacy guide |
 | `android-exported-missing` | blocker (warning while targetSdk < 31) | Android 12 behavior changes |
 | `android-target-api` | blocker | Google Play target API level |
-| `play-restricted-permission` | warning: names the Play Console declaration needed | Google Play permission policies |
+| `play-restricted-permission` | warning: names the Play Console declaration needed (includes Health Connect and AccessibilityService) | Google Play permission policies |
+| `android-debuggable-release` | blocker | Android release preparation |
 | `third-party-login-without-alternative` | warning | Apple 4.8 |
 | `external-payments-without-iap` | warning | Apple 3.1.1, 3.1.3(e) |
 | `ipad-orientations` | warning; info when it relies on the deprecated UIRequiresFullScreen | Apple TN3192 |
 | `signing-material-committed` | warning when committed to git; info when git is not available | Android app signing, Flutter docs |
 | `tracking-sdk-without-att` | info | Apple 5.1.2(i) |
+| `account-deletion-missing` | warning (heuristic: sign-up code with no delete path) | Apple 5.1.1(v), Google Play account deletion |
+| `dev-host-in-shipped-code` | warning (localhost, emulator or ngrok host not behind a debug check) | Apple 2.1 |
+| `privacy-manifest-invalid-reason` | warning | Apple required reason API |
+| `privacy-manifest-tracking-domains` | info | Apple privacy manifest |
+| `iap-without-restore` | warning | Apple 3.1.1 |
+| `subscription-terms-missing` | warning (heuristic) | Apple 3.1.2 |
 | `export-compliance-key-missing` | info | Apple ITSAppUsesNonExemptEncryption |
 | `asc-age-rating-questions` | info, until 12 Jan 2027 | Apple developer news |
 
