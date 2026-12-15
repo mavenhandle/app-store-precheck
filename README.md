@@ -11,6 +11,8 @@ components missing `android:exported`, Play restricted permissions, committed si
 keys, the Play target API level and more. It works on a single app or a monorepo. One zero-dependency Node script: no account, no API key, nothing uploaded.
 Use it from the command line, as a coding-agent skill or MCP server, or in CI.
 
+Want a full check of your app, including privacy labels, the Data safety form and the store listing? Run a [free app audit on MavenHandle](https://mavenhandle.com/free-app-audit?utm_source=github&utm_medium=readme&utm_campaign=agent-plugin&utm_content=intro).
+
 ## Quickstart
 
 Node 18 or newer:
@@ -176,7 +178,7 @@ Tests: `node --test plugins/mavenhandle/skills/app-store-precheck/test/precheck.
 
 The pre-check reads files locally. It does not review App Store privacy labels or the
 Google Play Data safety form, the store listing and metadata, or what your code and
-SDKs do at run time. [MavenHandle](https://mavenhandle.com/?utm_source=github&utm_medium=readme)
+SDKs do at run time. [MavenHandle's free app audit](https://mavenhandle.com/free-app-audit?utm_source=github&utm_medium=readme&utm_campaign=agent-plugin&utm_content=need-more)
 scans the whole project for those as well and helps with fixes, builds and store
 delivery; the plugin below connects it to Claude Code and Codex.
 
