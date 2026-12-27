@@ -1,6 +1,6 @@
 #!/usr/bin/env node
 // App Store / Google Play rejection pre-check. MIT licensed, part of
-// https://github.com/mavenhandle/agent-plugin
+// https://github.com/mavenhandle/app-store-precheck
 //
 // Zero dependencies, Node 18+. Reads files only: it never runs project code,
 // never installs anything and never uses the network.
@@ -13,7 +13,7 @@ import { readdirSync, readFileSync, statSync, lstatSync, realpathSync } from 'no
 import { join, relative, resolve, basename, extname, sep } from 'node:path';
 import { pathToFileURL, fileURLToPath } from 'node:url';
 
-export const VERSION = '1.8.0';
+export const VERSION = '1.8.1';
 export const MORE_URL = 'https://mavenhandle.com';
 // What these local file checks do not look at; said once, in the closing line.
 export const NOT_COVERED = Object.freeze([
@@ -43,7 +43,7 @@ export function moreInfo(medium = 'cli') {
 }
 
 // Shown only in the terminal report a person reads, never to agents (MCP, --json) or in PR comments.
-export const STAR_LINE = 'Found this useful? Star it so other app developers find it: https://github.com/mavenhandle/agent-plugin';
+export const STAR_LINE = 'Found this useful? Star it so other app developers find it: https://github.com/mavenhandle/app-store-precheck';
 
 export function closingLine(medium) {
   const more = moreInfo(medium);

@@ -18,13 +18,13 @@ Want a full check of your app, including privacy labels, the Data safety form an
 Node 18 or newer:
 
 ```
-npx github:mavenhandle/agent-plugin path/to/your-app
+npx github:mavenhandle/app-store-precheck path/to/your-app
 ```
 
 or download the single script and run it:
 
 ```
-curl -fsSLO https://raw.githubusercontent.com/mavenhandle/agent-plugin/main/plugins/mavenhandle/skills/app-store-precheck/scripts/precheck.mjs
+curl -fsSLO https://raw.githubusercontent.com/mavenhandle/app-store-precheck/main/plugins/mavenhandle/skills/app-store-precheck/scripts/precheck.mjs
 node precheck.mjs path/to/your-app            # --json or --markdown for other formats
 ```
 
@@ -125,7 +125,7 @@ its own summary.
 ## Use it from a coding agent
 
 As a skill, so the agent runs it and fixes what it finds:
-`npx skills add mavenhandle/agent-plugin --skill app-store-precheck` (or install the
+`npx skills add mavenhandle/app-store-precheck --skill app-store-precheck` (or install the
 plugin below, which includes it).
 
 As a local stdio MCP server with one read-only tool, `precheck_app` (`{ "path": "<absolute folder>" }`):
@@ -163,7 +163,7 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
-      - uses: mavenhandle/agent-plugin@main
+      - uses: mavenhandle/app-store-precheck@main
         with:
           path: .            # the app folder
           fail-on: blocker   # blocker, warning or never
@@ -199,7 +199,7 @@ Disconnect any time under Account → Connected coding agents.
 ## Claude Code
 
 ```
-/plugin marketplace add mavenhandle/agent-plugin
+/plugin marketplace add mavenhandle/app-store-precheck
 /plugin install mavenhandle@mavenhandle
 ```
 
@@ -209,7 +209,7 @@ then run `/mcp` to sign in.
 ## Codex
 
 ```
-codex plugin marketplace add mavenhandle/agent-plugin
+codex plugin marketplace add mavenhandle/app-store-precheck
 ```
 
 then open `/plugins` in Codex and install MavenHandle. Or add only the server to
@@ -227,7 +227,7 @@ and run `codex mcp login mavenhandle`.
 Install only the skill with the open `skills` CLI:
 
 ```
-npx skills add mavenhandle/agent-plugin --skill mavenhandle-launch
+npx skills add mavenhandle/app-store-precheck --skill mavenhandle-launch
 ```
 
 The skill needs the MCP server too. Add `https://mavenhandle.com/api/agent/v1/mcp` as a
