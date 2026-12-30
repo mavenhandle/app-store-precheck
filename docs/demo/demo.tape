@@ -20,7 +20,7 @@ Sleep 600ms
 Type "ls"
 Enter
 Sleep 1.2s
-Type "npx -y @mavenhandle/app-store-precheck . | less"
+Type "FORCE_COLOR=1 npx -y @mavenhandle/app-store-precheck@1.8.2 . | less -R"
 Sleep 500ms
 Enter
 Sleep 7s

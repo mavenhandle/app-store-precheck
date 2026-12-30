@@ -150,6 +150,18 @@ Static analysis of project files cannot establish:
 
 A clean run means none of these checks found a problem, not that the app will be approved.
 
+## Badge
+
+If your project runs the pre-check (for example in CI), you can say so in its README:
+
+[![pre-checked: app-store-precheck](https://img.shields.io/badge/pre--checked-app--store--precheck-informational)](https://github.com/mavenhandle/app-store-precheck)
+
+```markdown
+[![pre-checked: app-store-precheck](https://img.shields.io/badge/pre--checked-app--store--precheck-informational)](https://github.com/mavenhandle/app-store-precheck)
+```
+
+It says the check runs, not that the app passed review.
+
 ## Development
 
 ```
@@ -159,7 +171,7 @@ npm test
 runs `node --test plugins/mavenhandle/skills/app-store-precheck/test/precheck.test.mjs`
 against the fixtures in `test/fixtures/`. The scanner is one file,
 `plugins/mavenhandle/skills/app-store-precheck/scripts/precheck.mjs`, with no
-dependencies.
+dependencies. To report a false positive or add a rule, see [CONTRIBUTING.md](CONTRIBUTING.md).
 
 ## License
 
