@@ -823,3 +823,114 @@ test('star line: terminal report only, never MCP, JSON or markdown', () => {
   const md = spawnSync(process.execPath, [script, join(fixtures, 'native-clean'), '--markdown'], { encoding: 'utf8', env: cleanEnv });
   assert.ok(!md.stdout.includes(STAR_LINE));
 });
+
+// --- false positives found in the 2027 preflight study (research/mobile-preflight-2027) ---
+
+test('study FP: an Info.plist named by INFOPLIST_FILE (App-Info.plist) is read; plists inside .xcodeproj are not', () => {
+  const dir = project({
+    'App.xcodeproj/project.pbxproj': 'buildSettings = {\n\t\t\t\tINFOPLIST_FILE = "$(SRCROOT)/App/App-Info.plist";\n\t\t\t\tGENERATE_INFOPLIST_FILE = NO;\n\t\t\t};\nbuildSettings = {\n\t\t\t\tINFOPLIST_FILE = "App/Local-Info.plist";\n\t\t\t};',
+    'App.xcodeproj/xcshareddata/xcbaselines/1234.xcbaseline/Info.plist': plist('<key>runDestinationsByUUID</key><dict/>'),
+    'App/App-Info.plist': plist('<key>NSCameraUsageDescription</key><string>Video calls.</string><key>ITSAppUsesNonExemptEncryption</key><false/>'),
+    'App/Local-Info.plist': plist('<key>NSAppTransportSecurity</key><dict><key>NSAllowsArbitraryLoads</key><true/></dict>'),
+    'App/PrivacyInfo.xcprivacy': plist('<key>NSPrivacyAccessedAPITypes</key><array/>'),
+    'App/Call.swift': 'import AVFoundation\nfunc ask() { AVCaptureDevice.requestAccess(for: .video) { _ in } }',
+  });
+  try {
+    const r = runPrecheck(dir, { now: AFTER_DUE });
+    assert.deepEqual(r.findings.map((f) => f.id), []);
+  } finally { rmSync(dir, { recursive: true, force: true }); }
+});
+
+test('study FP: a Flutter app\'s macos/ and linux/ folders are not iOS evidence', () => {
+  const dir = project({
+    'pubspec.yaml': 'name: demo\ndependencies:\n  flutter:\n    sdk: flutter\nflutter:\n  uses-material-design: true\n',
+    'lib/main.dart': 'void main() {}',
+    'ios/Runner.xcodeproj/project.pbxproj': '//',
+    'ios/Runner/Info.plist': plist('<key>ITSAppUsesNonExemptEncryption</key><false/>'),
+    'ios/Runner/AppDelegate.swift': 'import Flutter',
+    'macos/Runner/AppDelegate.swift': 'let d = UserDefaults.standard',
+    'macos/Runner/Info.plist': plist('<key>NSAppTransportSecurity</key><dict><key>NSAllowsArbitraryLoads</key><true/></dict>'),
+    'linux/my_application.cc': 'struct stat s; int r = stat("x", &s);',
+  });
+  try {
+    const r = runPrecheck(dir, { now: AFTER_DUE });
+    assert.deepEqual(r.findings.map((f) => [f.id, f.severity]), [['privacy-manifest-missing', 'warning']]);
+  } finally { rmSync(dir, { recursive: true, force: true }); }
+});
+
+test('study FP: test targets, SwiftUI previews, gulpfiles and test.ts are not shipped code', () => {
+  const dir = project({
+    'App.xcodeproj/project.pbxproj': 'INFOPLIST_KEY_ITSAppUsesNonExemptEncryption = NO;',
+    'App/PrivacyInfo.xcprivacy': plist('<key>NSPrivacyAccessedAPITypes</key><array/>'),
+    'App/Invite.swift': '#Preview {\n    NavigationView {\n        InvitationView(\n            url: URL(string: "http://192.168.0.188:8123")!)\n    }\n}',
+    'App/Watch.swift': 'struct V: View { var body: some View { Text("") } }\n\n#Preview {\n    V(\n        prompt: .init(\n            serverId: "server1",\n            serverName: "Home",\n            internalURL: URL(string: "http://192.168.0.10:8123")\n        )\n    )\n}',
+    'AppUnitTests/MockLocation.swift': 'class M: CLLocationManager { override func requestAlwaysAuthorization() {} }\nlet u = URL(string: "http://localhost:8080")',
+    'app-tests/URLTests.swift': 'let u = URL(string: "http://0.0.0.0")',
+    'gulpfile.js': "const url = 'http://localhost:3001';",
+    'src/utils/url/test.ts': "expect(f('http://localhost:8065')).toBe(true);",
+    'android/build.gradle': '',
+    'mail/testing/src/main/resources/keystore.jks': 'binary',
+  });
+  try {
+    const r = runPrecheck(dir, { now: AFTER_DUE });
+    assert.deepEqual(r.findings.map((f) => f.id), []);
+  } finally { rmSync(dir, { recursive: true, force: true }); }
+});
+
+test('study FP: Flutter package names with underscores and the Speech framework count as evidence', () => {
+  const dir = project({
+    'pubspec.yaml': 'name: demo\ndependencies:\n  flutter:\n    sdk: flutter\n  file_picker: ^11.0.0\nflutter:\n  uses-material-design: true\n',
+    'lib/main.dart': 'void main() {}',
+    'ios/Runner.xcodeproj/project.pbxproj': '//',
+    'ios/Runner/PrivacyInfo.xcprivacy': plist('<key>NSPrivacyAccessedAPITypes</key><array/>'),
+    'ios/Runner/Info.plist': plist('<key>ITSAppUsesNonExemptEncryption</key><false/><key>NSPhotoLibraryUsageDescription</key><string>Import QR codes from photos.</string><key>NSSpeechRecognitionUsageDescription</key><string>Dictate notes.</string>'),
+    'ios/Runner/Dictation.swift': 'import Speech\nlet t = SpeechTranscriber(locale: .current, preset: .transcription)',
+  });
+  try {
+    const r = runPrecheck(dir, { now: AFTER_DUE });
+    assert.deepEqual(r.findings.map((f) => f.id), []);
+  } finally { rmSync(dir, { recursive: true, force: true }); }
+});
+
+test('study FP: app.config.js text that sets a purpose string or the encryption key is honoured (never run)', () => {
+  const dir = expoApp({}, { 'expo-camera': '~17.0.0' }, {
+    'app.config.js': "export default { expo: { ios: { config: { usesNonExemptEncryption: false }, privacyManifests: { NSPrivacyAccessedAPITypes: [] }, infoPlist: { NSCameraUsageDescription: 'Scan a QR code to sign in.' } } } };",
+  });
+  const expoNoEnc = project({
+    'app.json': JSON.stringify({ expo: { name: 'x', slug: 'x', ios: { bundleIdentifier: 'x.y' } } }),
+    'package.json': JSON.stringify({ dependencies: { expo: '~54.0.0', 'react-native': '0.81.0', 'expo-camera': '~17.0.0' } }),
+    'app.config.js': "export default { expo: { ios: { config: { usesNonExemptEncryption: false }, privacyManifests: { NSPrivacyAccessedAPITypes: [] }, infoPlist: { NSCameraUsageDescription: 'Scan a QR code to sign in.' } } } };",
+  });
+  try {
+    for (const d of [dir, expoNoEnc]) {
+      const r = runPrecheck(d, { now: AFTER_DUE });
+      assert.deepEqual(r.findings.map((f) => f.id), [], JSON.stringify(r.findings.map((f) => f.id)));
+    }
+  } finally { for (const d of [dir, expoNoEnc]) rmSync(d, { recursive: true, force: true }); }
+});
+
+test('study FP: an empty signing-file placeholder is not signing material', () => {
+  const dir = project({
+    'package.json': JSON.stringify({ dependencies: { 'react-native': '0.81.0' } }),
+    'android/build.gradle': '',
+    'ios/fastlane/AuthKey_PLACEHOLDER.p8': '',
+  });
+  try {
+    const r = runPrecheck(dir, { now: AFTER_DUE });
+    assert.ok(!r.findings.some((f) => f.id === 'signing-material-committed'));
+  } finally { rmSync(dir, { recursive: true, force: true }); }
+});
+
+test('study FP: a project.pbxproj over 1 MB is still read (INFOPLIST_FILE of a large app)', () => {
+  const pad = `/* ${'x'.repeat(1100 * 1024)} */\n`;
+  const dir = project({
+    'App.xcodeproj/project.pbxproj': `${pad}buildSettings = {\n\t\t\t\tINFOPLIST_FILE = "App/App-Info.plist";\n\t\t\t};`,
+    'App/App-Info.plist': plist('<key>NSLocationWhenInUseUsageDescription</key><string>Nearby articles.</string><key>ITSAppUsesNonExemptEncryption</key><false/>'),
+    'Widget/Info.plist': plist('<key>NSExtension</key><dict><key>NSExtensionPointIdentifier</key><string>com.apple.widgetkit-extension</string></dict>'),
+    'App/PrivacyInfo.xcprivacy': plist('<key>NSPrivacyAccessedAPITypes</key><array/>'),
+    'App/Where.swift': 'import CoreLocation\nlet m = CLLocationManager()\nfunc ask() { m.requestWhenInUseAuthorization() }',
+  });
+  try {
+    assert.deepEqual(runPrecheck(dir, { now: AFTER_DUE }).findings.map((f) => f.id), []);
+  } finally { rmSync(dir, { recursive: true, force: true }); }
+});

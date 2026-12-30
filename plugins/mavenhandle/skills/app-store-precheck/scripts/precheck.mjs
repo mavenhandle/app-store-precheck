@@ -118,10 +118,15 @@ const NON_APP_DIRS = new Set([
   'spec', 'specs', 'e2e', 'benchmark', 'benchmarks', 'bench', 'seed', 'seeds', 'stories', '__stories__',
   'storybook', 'example', 'examples', 'androidTest', 'testFixtures', 'integration_test', 'test_driver',
 ]);
-const NON_APP_FILE = /\.(test|spec|stories|story|e2e|bench)\.[cm]?[jt]sx?$|_test\.dart$/;
+// Xcode and SwiftPM test targets (AppTests, AppUITests, Tests), test-only modules, and e.g. focus-ios-tests.
+const NON_APP_DIR = /^[\w-]*Tests$|^[\w-]+[-_]tests$|^__e2e__$|^testing$/;
+const NON_APP_FILE = /\.(test|spec|stories|story|e2e|bench)\.[cm]?[jt]sx?$|_test\.dart$|^(test|spec)\.[cm]?[jt]sx?$/;
+// Other platforms' folders in a cross-platform app; never part of the iOS build.
+const OTHER_PLATFORM_DIR = /(^|\/)(macos|linux|windows|android)\//;
 const MAX_ENTRIES = 60000;
 const MAX_DEPTH = 16;
 const MAX_FILE_BYTES = 1024 * 1024;
+const MAX_PBXPROJ_BYTES = 16 * 1024 * 1024;
 const MAX_SOURCE_BYTES = 64 * 1024 * 1024;
 
 const NATIVE_IOS_EXT = new Set(['.swift', '.m', '.mm', '.h', '.c', '.cc', '.cpp']);
@@ -142,7 +147,7 @@ function walk(root) {
       const full = join(dir, d.name);
       const rel = relative(root, full).split(sep).join('/');
       if (d.isDirectory()) {
-        if (SKIP_DIRS.has(d.name) || NON_APP_DIRS.has(d.name) || d.name.startsWith('.')) continue;
+        if (SKIP_DIRS.has(d.name) || NON_APP_DIRS.has(d.name) || NON_APP_DIR.test(d.name) || d.name.startsWith('.')) continue;
         // Capacitor copies the built web app into the native projects.
         if (d.name === 'public' && /(^|\/)(ios|android)\//.test(rel)) continue;
         if (d.name.endsWith('.xcodeproj') || d.name.endsWith('.xcworkspace')) dirs.push(rel);
@@ -161,7 +166,8 @@ function readText(root, rel) {
   try {
     const full = join(root, rel);
     const st = lstatSync(full);
-    if (!st.isFile() || st.size > MAX_FILE_BYTES) return null;
+    // Large apps have multi-megabyte Xcode projects; they hold the build settings every iOS rule needs.
+    if (!st.isFile() || st.size > (rel.endsWith('.pbxproj') ? MAX_PBXPROJ_BYTES : MAX_FILE_BYTES)) return null;
     return readFileSync(full, 'utf8');
   } catch { return null; }
 }
@@ -341,7 +347,7 @@ export function capacitorServerUrl(file, text) {
 const USAGE_EVIDENCE = {
   NSCameraUsageDescription: {
     what: 'the camera',
-    deps: /camera|barcode|scanner|\bqr|image-?picker|vision|mlkit|document-?scan|video/i,
+    deps: /camera|barcode|scanner|\bqr|image[-_]?picker|vision|mlkit|document[-_]?scan|video/i,
     src: /\bAVCaptureDevice\b|\bAVCaptureSession\b|\bUIImagePickerController\b|\bVNDocumentCameraViewController\b|\bDataScannerViewController\b|getUserMedia|\bImagePicker\b|\bCameraController\b/,
   },
   NSMicrophoneUsageDescription: {
@@ -351,12 +357,12 @@ const USAGE_EVIDENCE = {
   },
   NSPhotoLibraryUsageDescription: {
     what: 'the photo library',
-    deps: /photo|image-?picker|media|gallery|camera|file-?picker|document-?picker/i,
+    deps: /photo|image[-_]?picker|media|gallery|camera|file[-_]?picker|document[-_]?picker/i,
     src: /\bPHPhotoLibrary\b|\bPHAsset\b|\bPHPicker\w*|\bUIImagePickerController\b|\bImagePicker\b/,
   },
   NSPhotoLibraryAddUsageDescription: {
     what: 'saving to the photo library',
-    deps: /photo|image-?picker|media|gallery|camera|file-?system|share|save/i,
+    deps: /photo|image[-_]?picker|media|gallery|camera|file[-_]?system|share|save/i,
     src: /UIImageWriteToSavedPhotosAlbum|UISaveVideoAtPathToSavedPhotosAlbum|\bPHPhotoLibrary\b|\bPHAssetCreationRequest\b|\bImageGallerySaver\b/,
   },
   NSLocationWhenInUseUsageDescription: { what: 'location', deps: /geolocation|location|maps?\b|mapbox|geofenc|places/i, src: /\bCLLocationManager\b|\bCoreLocation\b|\bMKMapView\b|navigator\.geolocation|\bGeolocator\b/ },
@@ -368,16 +374,16 @@ const USAGE_EVIDENCE = {
   NSCalendarsWriteOnlyAccessUsageDescription: { what: 'the calendar', deps: /calendar/i, src: /\bEKEventStore\b/ },
   NSRemindersUsageDescription: { what: 'reminders', deps: /reminder|calendar/i, src: /\bEKEventStore\b/ },
   NSRemindersFullAccessUsageDescription: { what: 'reminders', deps: /reminder|calendar/i, src: /\bEKEventStore\b/ },
-  NSFaceIDUsageDescription: { what: 'Face ID', deps: /biometric|face-?id|local[-_]?auth|fingerprint|keychain|secure-?stor/i, src: /\bLAContext\b|\bLocalAuthentication\b/ },
+  NSFaceIDUsageDescription: { what: 'Face ID', deps: /biometric|face[-_]?id|local[-_]?auth|fingerprint|keychain|secure[-_]?stor/i, src: /\bLAContext\b|\bLocalAuthentication\b/ },
   NSBluetoothAlwaysUsageDescription: { what: 'Bluetooth', deps: /bluetooth|\bble\b|[-_]ble\b|blue_?plus/i, src: /\bCBCentralManager\b|\bCBPeripheralManager\b|\bCoreBluetooth\b/ },
   NSBluetoothPeripheralUsageDescription: { what: 'Bluetooth', deps: /bluetooth|\bble\b|[-_]ble\b|blue_?plus/i, src: /\bCBCentralManager\b|\bCBPeripheralManager\b|\bCoreBluetooth\b/ },
   NSMotionUsageDescription: { what: 'motion data', deps: /motion|pedometer|sensors|health/i, src: /\bCMMotionManager\b|\bCMPedometer\b|\bCMMotionActivityManager\b|\bCoreMotion\b/ },
-  NSSpeechRecognitionUsageDescription: { what: 'speech recognition', deps: /speech|voice/i, src: /\bSFSpeechRecognizer\b/ },
+  NSSpeechRecognitionUsageDescription: { what: 'speech recognition', deps: /speech|voice/i, src: /\bSFSpeechRecognizer\b|\bimport\s+Speech\b|\bSpeechTranscriber\b|\bSpeechAnalyzer\b/ },
   NSHealthShareUsageDescription: { what: 'HealthKit', deps: /health/i, src: /\bHKHealthStore\b|\bHealthKit\b/ },
   NSHealthUpdateUsageDescription: { what: 'HealthKit', deps: /health/i, src: /\bHKHealthStore\b|\bHealthKit\b/ },
   NSUserTrackingUsageDescription: {
     what: 'App Tracking Transparency',
-    deps: /tracking-?transparency|app-?tracking|admob|google-?mobile-?ads|facebook|fbsdk|appsflyer|adjust|branch|applovin|ironsource|unity-?ads/i,
+    deps: /tracking[-_]?transparency|app[-_]?tracking|admob|google[-_]?mobile[-_]?ads|facebook|fbsdk|appsflyer|adjust|branch|applovin|ironsource|unity[-_]?ads/i,
     src: /\bATTrackingManager\b|requestTrackingAuthorization|requestTrackingPermissions/,
   },
   NFCReaderUsageDescription: { what: 'NFC', deps: /nfc/i, src: /\bNFC\w*ReaderSession\b|\bCoreNFC\b/ },
@@ -557,8 +563,16 @@ const SIGNUP_EVIDENCE = /\bcreateUserWithEmailAndPassword\b|\bauth\.signUp\s*\(|
 const DELETE_EVIDENCE = /\bdeleteUser\s*\(|\bcurrentUser\s*[!?]?\s*\.delete\s*\(|\buser\s*[!?]?\s*\.delete\s*\(|\bdelete[_-]?(my[_-]?)?account|\bdelete\s+(my\s+|your\s+)?account\b|\bremove[_-]?account\b|\bclose[_-]?account\b|\baccount[_-]?deletion\b/i;
 // Development-only addresses that must not ship.
 const DEV_HOST = /\bhttps?:\/\/(localhost|127\.0\.0\.1|0\.0\.0\.0|10\.0\.2\.2|192\.168\.\d{1,3}\.\d{1,3}|[a-z0-9-]+\.ngrok(?:-free)?\.(?:io|app|dev))(?::\d+)?/i;
-const DEV_GUARD = /__DEV__|kDebugMode|kReleaseMode|\bprocess\.env\.NODE_ENV\b|import\.meta\.env\.(DEV|MODE)|\bisDev\w*\b|\bisDebug\w*\b|BuildConfig\.DEBUG|#if\s+DEBUG|\bdevelopment\b/;
-const DEV_HOST_SKIP_FILE = /(^|\/)(scripts|server|backend|supabase|functions|tools|\.storybook)\/|(^|\/)[^/]*\.config\.[cm]?[jt]s$|(^|\/)setupProxy\.[jt]s$/;
+const DEV_GUARD = /#Preview\b|\bPreviewProvider\b|__DEV__|kDebugMode|kReleaseMode|\bprocess\.env\.NODE_ENV\b|import\.meta\.env\.(DEV|MODE)|\bisDev\w*\b|\bisDebug\w*\b|BuildConfig\.DEBUG|#if\s+DEBUG|\bdevelopment\b/;
+// Inside a SwiftUI #Preview or PreviewProvider block (Xcode canvas only, never on a device).
+const inSwiftPreview = (lines, i) => {
+  for (let j = i; j >= Math.max(0, i - 40); j--) {
+    if (/^\s*#Preview\b|\bPreviewProvider\b/.test(lines[j])) return true;
+    if (j < i && /^\}/.test(lines[j])) return false;
+  }
+  return false;
+};
+const DEV_HOST_SKIP_FILE = /(^|\/)(scripts|server|backend|supabase|functions|tools|\.storybook)\/|(^|\/)[^/]*\.config\.[cm]?[jt]s$|(^|\/)setupProxy\.[jt]s$|(^|\/)[Gg](ulp|runt)file\.[cm]?[jt]s$/;
 // In-app purchase restore and subscription terms.
 const RESTORE_EVIDENCE = /\brestore\w*\s*\(|\bAppStore\.sync\s*\(|\bgetAvailablePurchases\s*\(|\brestoreCompletedTransactions\b|restore purchases?/i;
 const SUBSCRIPTION_DEPS = ['react-native-purchases', 'purchases_flutter', '@revenuecat/purchases-capacitor'];
@@ -841,6 +855,9 @@ function checkApp(root, view, { now, isTracked, workspaces }) {
     }
   }
   if (has('app.config.js') || has('app.config.ts')) notes.push('app.config.js/ts was not evaluated (this tool never runs project code); only app.json was read.');
+  // Its text is still read: a key or option it names counts as set (the value is not interpreted).
+  const dynText = ['app.config.js', 'app.config.ts', 'app.config.mjs', 'app.config.cjs'].filter(has).map((f) => stripJsComments(readText(root, f) || '')).join('\n');
+  const dynMentions = (word) => !!word && new RegExp(`\\b${word}\\b`).test(dynText);
   const depText = [...depNames].join(' ');
 
   // --- project type ---------------------------------------------------------
@@ -862,7 +879,21 @@ function checkApp(root, view, { now, isTracked, workspaces }) {
   if (isFlutter) types.push('Flutter');
   if (!types.length && xcodeprojs.length) types.push('Native iOS (Xcode)');
   if (!types.length && gradleFiles.length) types.push('Native Android (Gradle)');
-  const plistFiles = files.filter((f) => basename(f) === 'Info.plist' && !/(^|\/)[^/]*Tests?\//.test(f));
+  // Info.plist files, plus the ones a target names with INFOPLIST_FILE (often App-Info.plist).
+  // Not those inside .xcodeproj (test baselines) or another platform's folder (macos/).
+  const namedPlists = new Set();
+  for (const pbx of files.filter((x) => x.endsWith('.pbxproj'))) {
+    const projDir = pbx.split('/').slice(0, -2).join('/');
+    for (const m of (readText(root, pbx) || '').matchAll(/(?<![A-Z_])INFOPLIST_FILE\s*=\s*"?([^";\n]+?)"?\s*;/g)) {
+      const rel = m[1].trim().replace(/^\$[({]SRCROOT[)}]\//, '');
+      if (rel.includes('$')) continue;
+      // A local or debug-only variant (AppDev-Info.plist, Local-Info.plist) never reaches review.
+      if (/(Local|Debug|Dev|Development)-Info\.plist$/i.test(rel)) continue;
+      namedPlists.add(projDir ? `${projDir}/${rel}` : rel);
+    }
+  }
+  const plistFiles = files.filter((f) => (basename(f) === 'Info.plist' || namedPlists.has(f))
+    && !/(^|\/)[^/]*Tests?\//.test(f) && !/\.(xcodeproj|xcworkspace)\//.test(f) && !/(^|\/)macos\//.test(f));
   const ios = xcodeprojs.length > 0 || plistFiles.length > 0 || isExpo || '@capacitor/ios' in rootDeps || 'cordova-ios' in rootDeps;
   const android = gradleFiles.length > 0 || isExpo || '@capacitor/android' in rootDeps || 'cordova-android' in rootDeps;
   const webWrapper = isCapacitor || isCordova;
@@ -890,7 +921,7 @@ function checkApp(root, view, { now, isTracked, workspaces }) {
     const t = readText(root, f);
     if (t == null) continue;
     budget -= t.length;
-    sources.push({ file: f, text: t, native: NATIVE_IOS_EXT.has(extname(f)) });
+    sources.push({ file: f, text: t, native: NATIVE_IOS_EXT.has(extname(f)) && !OTHER_PLATFORM_DIR.test(f) });
   }
   const sourceMatches = (re, nativeOnly = false) => sources.find((s) => (!nativeOnly || s.native) && re.test(s.text));
 
@@ -1014,6 +1045,7 @@ function checkApp(root, view, { now, isTracked, workspaces }) {
   for (const [key, sources] of needed) {
     if (declaredKeys.has(key)) continue;
     const deps = sources.filter((x) => x.dep);
+    if (managedExpo && (dynMentions(key) || deps.some((x) => EXPO_PLUGINS[x.dep] && dynMentions(EXPO_PLUGINS[x.dep].opts[key])))) continue;
     if (managedExpo) {
       // Expo writes Info.plist at prebuild; a config plugin may fill the gap.
       if (deps.some((x) => pluginOpt(x.dep, key) === false)) continue; // removed on purpose
@@ -1099,7 +1131,7 @@ function checkApp(root, view, { now, isTracked, workspaces }) {
         ref: RRA_DOC,
       });
     }
-  } else if (isExpo && !hasNativeIos && !(expo && expo.ios && expo.ios.privacyManifests)) {
+  } else if (isExpo && !hasNativeIos && !(expo && expo.ios && expo.ios.privacyManifests) && !dynMentions('privacyManifests')) {
     const libs = Object.entries(RRA_DEPS).filter(([d]) => depNames.has(d));
     const cats = [...new Set(libs.flatMap(([, c]) => c))];
     const sdk = expoSdkMajor(rootDeps.expo);
@@ -1131,7 +1163,8 @@ function checkApp(root, view, { now, isTracked, workspaces }) {
   if (ios) {
     const mainPlists = plists.filter((p) => !('NSExtension' in p.dict) && p.dict.CFBundlePackageType !== 'BNDL');
     const set = mainPlists.some((p) => 'ITSAppUsesNonExemptEncryption' in p.dict)
-      || (expo && expo.ios && expo.ios.config && 'usesNonExemptEncryption' in expo.ios.config);
+      || (expo && expo.ios && expo.ios.config && 'usesNonExemptEncryption' in expo.ios.config)
+      || dynMentions('usesNonExemptEncryption') || dynMentions('ITSAppUsesNonExemptEncryption');
     if (!set && (mainPlists.length || isExpo)) {
       add({
         id: 'export-compliance-key-missing', severity: 'info', file: (mainPlists[0] || { file: 'app.json' }).file,
@@ -1405,7 +1438,7 @@ function checkApp(root, view, { now, isTracked, workspaces }) {
       const m = DEV_HOST.exec(lines[i]);
       if (!m || /^\s*(\/\/|\*|\/\*|#)/.test(lines[i])) continue;
       const context = lines.slice(Math.max(0, i - 3), i + 1).join('\n');
-      if (DEV_GUARD.test(context)) continue;
+      if (DEV_GUARD.test(context) || inSwiftPreview(lines, i)) continue;
       devHits.push({ file: s.file, line: i + 1, host: m[1] });
       break;
     }
@@ -1492,6 +1525,7 @@ function checkApp(root, view, { now, isTracked, workspaces }) {
   const signing = [];
   for (const f of files) {
     const name = basename(f);
+    try { if (lstatSync(join(root, f)).size === 0) continue; } catch { continue; } // an empty placeholder holds no key
     let kind = null;
     if (/\.(jks|keystore)$/i.test(name) && name.toLowerCase() !== 'debug.keystore') kind = 'Android keystore';
     else if (/\.p12$/i.test(name)) kind = 'certificate with its private key (.p12)';
