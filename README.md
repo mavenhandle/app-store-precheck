@@ -8,6 +8,8 @@ Find App Store and Google Play rejection risks before you submit.
 [![Node 18+](https://img.shields.io/badge/node-%3E%3D18-informational)](package.json)
 [![test](https://github.com/mavenhandle/app-store-precheck/actions/workflows/test.yml/badge.svg)](https://github.com/mavenhandle/app-store-precheck/actions/workflows/test.yml)
 
+![The pre-check run on a Capacitor app that loads a website: 3 blockers, 4 warnings, 2 info](docs/demo/demo.gif)
+
 ## Quickstart
 
 Node 18 or newer, from the folder that holds your app (or a monorepo root):
