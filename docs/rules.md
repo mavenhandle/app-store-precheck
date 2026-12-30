@@ -46,7 +46,14 @@ code is executed.
 
 Server workspaces, tests (`test`, `__tests__`, `*.test.*`, `*.spec.*`), `e2e`,
 `fixtures`, `mocks`, `seed`, `stories`, `benchmark` and `example` folders are never
-checked and never count as evidence that the app uses something.
+checked and never count as evidence that the app uses something. Neither are Xcode test
+targets, `test.ts` files, gulpfiles, SwiftUI `#Preview` / `PreviewProvider` blocks, or a
+Flutter app's `macos/` and `linux/` folders when the question is what the iOS app does.
+
+Info.plist files are found by name and also by the `INFOPLIST_FILE` each target sets (for
+example `App-Info.plist`); plists stored inside an `.xcodeproj` are not read as the app's.
+Keys set in `app.config.js` / `app.config.ts` are read as text (the file is never run), so
+a usage string defined there counts.
 
 ## Monorepos
 
