@@ -1,0 +1,50 @@
+name: Missed issue
+description: App Review, Google Play or an upload refused something the scanner did not report.
+labels: ["missed issue"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Thanks. Misses are how new checks get written.
+        **Do not paste private code, keys, tokens or app names you cannot share.** Redact the rejection message and describe the files with made-up content.
+  - type: dropdown
+    id: framework
+    attributes:
+      label: Framework
+      options: [Expo (managed), Expo (prebuild / bare), React Native, Capacitor, Cordova, Flutter, Native iOS, Native Android, Monorepo / other]
+    validations:
+      required: true
+  - type: dropdown
+    id: store
+    attributes:
+      label: Store
+      options: [App Store, Google Play, Both]
+    validations:
+      required: true
+  - type: input
+    id: reference
+    attributes:
+      label: Guideline, policy or error code
+      description: e.g. Apple 5.1.1(v), ITMS-91053, Play target API level. Include the closest finding id if one exists, or "none".
+    validations:
+      required: true
+  - type: textarea
+    id: message
+    attributes:
+      label: What the store said
+      description: The rejection or upload error, with app names and ids removed.
+      render: text
+    validations:
+      required: true
+  - type: textarea
+    id: repro
+    attributes:
+      label: Minimal reproduction
+      description: Which files carry the problem and the smallest content that shows it (made-up content is fine). Say if it can only be seen in the built binary or the store console; a file-based scanner may not be able to check it.
+    validations:
+      required: true
+  - type: input
+    id: version
+    attributes:
+      label: Scanner version
+      description: "`node precheck.mjs --version`, the npm version, or the Action tag."
