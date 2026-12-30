@@ -84,7 +84,7 @@ In GitHub Actions:
 
 ```yaml
       - uses: actions/checkout@v4
-      - uses: mavenhandle/app-store-precheck@v1.8.2
+      - uses: mavenhandle/app-store-precheck@v1.8.3
         with:
           path: .
           fail-on: blocker   # blocker, warning or never

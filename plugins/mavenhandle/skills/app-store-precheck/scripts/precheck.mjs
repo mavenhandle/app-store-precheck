@@ -13,7 +13,7 @@ import { readdirSync, readFileSync, statSync, lstatSync, realpathSync } from 'no
 import { join, relative, resolve, basename, extname, sep } from 'node:path';
 import { pathToFileURL, fileURLToPath } from 'node:url';
 
-export const VERSION = '1.8.2';
+export const VERSION = '1.8.3';
 export const MORE_URL = 'https://mavenhandle.com';
 // What these local file checks do not look at; said once, in the closing line.
 export const NOT_COVERED = Object.freeze([
@@ -997,6 +997,37 @@ function checkApp(root, view, { now, isTracked, workspaces }) {
       guideline: remoteLoader ? 'Apple 2.5.19; ATS docs' : 'Apple ATS docs',
       ref: ATS_DOC,
     });
+  }
+  // The same key set in app.config.* (never executed, so read as text). Only when Expo
+  // generates the iOS project: a committed native project is what iOS reads, and a plist
+  // that already carries the key was reported above.
+  const atsKey = (k) => new RegExp(`\\b${k}['"]?\\s*:\\s*true\\b`);
+  const dynFile = ['app.config.ts', 'app.config.js', 'app.config.mjs', 'app.config.cjs'].find(has);
+  const plistHasAts = plists.some((p) => p.dict.NSAppTransportSecurity && p.dict.NSAppTransportSecurity.NSAllowsArbitraryLoads === true);
+  if (dynFile && isExpo && !hasNativeIos && !plistHasAts && atsKey('NSAllowsArbitraryLoads').test(dynText)) {
+    const overriding = ['NSAllowsArbitraryLoadsForMedia', 'NSAllowsArbitraryLoadsInWebContent', 'NSAllowsLocalNetworking'].filter((k) => atsKey(k).test(dynText));
+    const heuristic = '(Heuristic: read from the text of the config file; this tool never runs project code.)';
+    if (overriding.length) {
+      add({
+        id: 'ats-arbitrary-loads', severity: 'info', file: dynFile,
+        what: `NSAllowsArbitraryLoads: true is set in ${dynFile}, but ${overriding.join(', ')} is also set, so iOS 10+ ignores it. ${heuristic}`,
+        why: 'It has no effect at run time, but it still reads as "accept any connection" to anyone inspecting the binary.',
+        fix: 'Remove NSAllowsArbitraryLoads.',
+        guideline: 'Apple ATS docs',
+        ref: ATS_DOC,
+      });
+    } else {
+      add({
+        id: 'ats-arbitrary-loads', severity: remoteLoader ? 'blocker' : 'warning', file: dynFile,
+        what: `NSAllowsArbitraryLoads: true is set in ${dynFile}: App Transport Security accepts plain-HTTP connections to any host. ${heuristic}`,
+        why: remoteLoader
+          ? 'Together with the remote content loader above this is the webview-wrapper pattern Apple rejected by binary analysis in 2026 (2.5.19, with 5.6). Apple also requires a written justification at review for this key.'
+          : "Apple's documentation says you must supply a justification during App Store review if you set this key to YES.",
+        fix: 'Remove the key from ios.infoPlist.NSAppTransportSecurity. If one API host still needs HTTP, add only that host under NSExceptionDomains.',
+        guideline: remoteLoader ? 'Apple 2.5.19; ATS docs' : 'Apple ATS docs',
+        ref: ATS_DOC,
+      });
+    }
   }
 
   // --- rule: usage descriptions with no matching capability -----------------

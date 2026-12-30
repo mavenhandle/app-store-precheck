@@ -1001,3 +1001,48 @@ test('CLI colour: FORCE_COLOR turns colour on in piped output, NO_COLOR wins', (
   assert.doesNotMatch(run({ FORCE_COLOR: '' }), ESC);
   assert.doesNotMatch(run({ FORCE_COLOR: '1', NO_COLOR: '1' }), ESC);
 });
+
+test('study miss: NSAllowsArbitraryLoads set in app.config.ts is reported', () => {
+  const pkg = JSON.stringify({ name: 'm', dependencies: { expo: '^54.0.0' } });
+  const cfg = (ats) => `import type { ExpoConfig } from 'expo/config';\nconst config: ExpoConfig = {\n  name: 'Demo', slug: 'demo',\n  ios: { bundleIdentifier: 'com.example.demo', infoPlist: { NSAppTransportSecurity: ${ats} } },\n};\nexport default config;\n`;
+  const ats = (r) => r.findings.filter((f) => f.id === 'ats-arbitrary-loads');
+  const cases = [
+    ['open', '{ NSAllowsArbitraryLoads: true }'],
+    ['quoted', "{ 'NSAllowsArbitraryLoads': true }"],
+    ['overridden', '{ NSAllowsArbitraryLoads: true, NSAllowsArbitraryLoadsInWebContent: true }'],
+    ['off', '{ NSAllowsArbitraryLoads: false }'],
+    ['commented', '{ /* NSAllowsArbitraryLoads: true */ }'],
+  ];
+  const got = {};
+  for (const [name, v] of cases) {
+    const dir = project({ 'package.json': pkg, 'app.config.ts': cfg(v) });
+    try { got[name] = ats(runPrecheck(dir, { now: AFTER_DUE })); } finally { rmSync(dir, { recursive: true, force: true }); }
+  }
+  assert.equal(got.open.length, 1);
+  assert.equal(got.open[0].severity, 'warning');
+  assert.equal(got.open[0].file, 'app.config.ts');
+  assert.match(got.open[0].what, /Heuristic/);
+  assert.equal(got.quoted.length, 1);
+  assert.equal(got.overridden.length, 1);
+  assert.equal(got.overridden[0].severity, 'info');
+  assert.equal(got.off.length, 0);
+  assert.equal(got.commented.length, 0);
+
+  // A committed native iOS project is what iOS reads, so app.config.ts is not reported.
+  const native = project({
+    'package.json': pkg, 'app.config.ts': cfg('{ NSAllowsArbitraryLoads: true }'),
+    'ios/Demo.xcodeproj/project.pbxproj': '// !$*UTF8*$!\n{ objects = { }; }\n',
+  });
+  try { assert.equal(ats(runPrecheck(native, { now: AFTER_DUE })).length, 0); } finally { rmSync(native, { recursive: true, force: true }); }
+
+  // Declared in app.json as well: reported once, from app.json.
+  const both = project({
+    'package.json': pkg, 'app.config.ts': cfg('{ NSAllowsArbitraryLoads: true }'),
+    'app.json': JSON.stringify({ expo: { name: 'Demo', slug: 'demo', ios: { infoPlist: { NSAppTransportSecurity: { NSAllowsArbitraryLoads: true } } } } }),
+  });
+  try {
+    const f = ats(runPrecheck(both, { now: AFTER_DUE }));
+    assert.equal(f.length, 1);
+    assert.equal(f[0].file, 'app.json');
+  } finally { rmSync(both, { recursive: true, force: true }); }
+});
