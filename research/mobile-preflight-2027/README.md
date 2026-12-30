@@ -162,20 +162,25 @@ in-sample figure. It needs a fresh sample to mean anything.
   `getUserMedia`, geolocation). The scanner calls those purpose strings unused.
 - **Dependencies it does not follow.** Flutter `path:` packages, Swift packages outside the
   app folder, and the Calls plugin of a chat app: real use, reported as unused.
-- **Flutter `camera` with `enableAudio: false`** does not need a microphone string; the
-  scanner says it does (2 blockers).
-- **Sample and demo apps** inside a repository (`SampleBrowser`, `demo/`) are checked as if
-  shipped.
 - **Development addresses that are intentional**: an app's own embedded web server, a VPN's
   local proxy, a regtest network URL, `new URL(x, "http://localhost")` as a parsing base,
   placeholder hint text. After the fixes, `dev-host-in-shipped-code` still produced no
   confirmed finding in this sample.
-- **Login rule.** Google Sign-In used only to connect a Google API integration (not to sign
-  in to the app) triggered the Sign in with Apple warning.
 - **Attribution.** Some findings name an extension's plist or privacy manifest (a widget, a
   TV top-shelf extension) instead of the app's.
 - **A shared debug keystore under another name than `debug.keystore`** is reported as signing
   material.
+
+**Fixed after this study** (later releases; the numbers above are from v1.8.1 and were not
+re-run):
+
+- v1.8.2: Expo apps configured only by `app.config.*`, a Capacitor app in a folder named
+  `ios/`, and Expo `android.permissions` next to a module manifest (the three misses below).
+- v1.8.3: `NSAllowsArbitraryLoads` set in `app.config.*` is reported.
+- v1.8.4: Flutter `camera` with `enableAudio: false` no longer needs a microphone string;
+  sample and demo apps next to a real app are skipped, with a note; Google Sign-In used only
+  for Google API access no longer counts as a login. The two privacy-manifest checks are now
+  warnings, because most of their hits here could not be confirmed.
 
 ## Misses found in spot checks
 
