@@ -69,9 +69,13 @@ curl -fsSLO https://raw.githubusercontent.com/mavenhandle/app-store-precheck/mai
 node precheck.mjs path/to/your-app            # --json or --markdown for other formats
 ```
 
-Point it at the folder that holds the app (the one with `app.json`,
+Point it at the folder that holds the app (the one with `app.json` or `app.config.*`,
 `capacitor.config.*`, `pubspec.yaml`, `ios/`, `android/` or the `.xcodeproj`), or at the
 root of a monorepo, where it finds and checks each app on its own.
+
+The terminal report is coloured only on a terminal. Set `FORCE_COLOR=1` to keep colour when
+the output is piped (a CI log, `| less -R`); `FORCE_COLOR=0` turns it off. `NO_COLOR` wins
+over both. `--json` and `--markdown` are never coloured.
 
 In GitHub Actions:
 

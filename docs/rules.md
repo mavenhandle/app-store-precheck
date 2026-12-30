@@ -55,12 +55,27 @@ example `App-Info.plist`); plists stored inside an `.xcodeproj` are not read as 
 Keys set in `app.config.js` / `app.config.ts` are read as text (the file is never run), so
 a usage string defined there counts.
 
+Expo `android.permissions` in `app.json` count alongside the permissions in manifests a
+local module or library ships (`modules/*/android/src/main/AndroidManifest.xml`), because
+prebuild merges both. When the app's own `android/app/src/main/AndroidManifest.xml` is
+committed, that manifest is what the build uses, so `app.json` permissions are not added
+on top of it.
+
 ## Monorepos
 
 Run it at the repository root and it finds every mobile app under it (for example
-`apps/mobile`, `packages/app`, `mobile/`) by its `app.json`, `capacitor.config.*`,
-`pubspec.yaml`, `config.xml`, `.xcodeproj` or `android/` project, checks each one on its
-own, prints a one-line summary per app and labels each finding with its path:
+`apps/mobile`, `packages/app`, `mobile/`) by its `app.json`, `app.config.*`,
+`capacitor.config.*`, `pubspec.yaml`, `config.xml`, `.xcodeproj` or `android/` project,
+checks each one on its own, prints a one-line summary per app and labels each finding with
+its path:
+
+An Expo app with only `app.config.js` / `app.config.ts` (no `app.json`) is found when its
+`package.json` depends on `expo` or the config file names Expo's config type
+(`ExpoConfig`, `expo/config`); an `app.config.ts` of another framework, such as Angular's,
+is not an app. A Capacitor project is found by its `capacitor.config.*` even when its own
+folder is named `ios/` or `android/`; only the copies `npx cap sync` writes into
+`ios/App/App/` and `android/app/src/main/assets/` are ignored, so the native Xcode project
+inside a Capacitor app is never reported as a separate native app.
 
 ```
 App Store / Google Play pre-check  ./my-monorepo

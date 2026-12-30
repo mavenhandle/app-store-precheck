@@ -1,0 +1,5 @@
+{
+  "name": "wrapper-repo",
+  "private": true,
+  "workspaces": ["web"]
+}

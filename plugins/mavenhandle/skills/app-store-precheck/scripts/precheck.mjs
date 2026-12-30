@@ -672,6 +672,11 @@ function gitTracked(dir) {
 // Finding the mobile apps under a folder (a monorepo root holds several)
 // ---------------------------------------------------------------------------
 const MOBILE_JS_DEPS = ['expo', 'react-native', '@capacitor/core', 'cordova-android', 'cordova-ios'];
+const EXPO_CONFIG_TEXT = /\bExpoConfig\b|['"]expo\/config['"]|['"]@expo\/config(-types)?['"]/;
+// `npx cap sync` copies capacitor.config.json into the native projects; those copies are
+// not a project of their own. A capacitor.config.* anywhere else is, even in a folder
+// named ios/ or android/.
+const isCapacitorConfigCopy = (f) => /(^|\/)(ios\/App\/App|android\/app\/src\/main\/assets)\/capacitor\.config\.json$/.test(f);
 const depsOf = (pkg, dev = true) => ({ ...(pkg && pkg.dependencies), ...(pkg && pkg.optionalDependencies), ...(dev && pkg && pkg.devDependencies) });
 
 /** Folders (relative, '' = the root itself) that hold a mobile app project. */
@@ -683,8 +688,13 @@ export function discoverApps(root, files, dirs) {
   for (const f of files) {
     const name = basename(f);
     const d = parent(f);
-    if (/^capacitor\.config\.(json|ts|js)$/.test(name) && !/(^|\/)(ios|android)\//.test(f)) candidates.add(d);
-    else if (name === 'app.json') {
+    if (/^capacitor\.config\.(json|ts|js)$/.test(name) && !isCapacitorConfigCopy(f)) candidates.add(d);
+    else if (/^app\.config\.(js|ts|mjs|cjs)$/.test(name)) {
+      // Expo configured only by app.config.* (no app.json): the app's own package.json
+      // must depend on expo, or the file must name Expo's config type. Angular also
+      // has an app.config.ts, so the file name alone is not evidence.
+      if ('expo' in depsOf(readJson(root, at(d, 'package.json'))) || EXPO_CONFIG_TEXT.test(stripJsComments(readText(root, f) || ''))) candidates.add(d);
+    } else if (name === 'app.json') {
       const j = readJson(root, f);
       if (j && typeof j.expo === 'object' && j.expo) candidates.add(d);
     } else if (name === 'pubspec.yaml') {
@@ -854,9 +864,11 @@ function checkApp(root, view, { now, isTracked, workspaces }) {
       if (name) { depNames.add(name); expoPlugins.push({ name, options: Array.isArray(p) ? p[1] : undefined }); }
     }
   }
-  if (has('app.config.js') || has('app.config.ts')) notes.push('app.config.js/ts was not evaluated (this tool never runs project code); only app.json was read.');
+  if (has('app.config.js') || has('app.config.ts')) notes.push(appJson ? 'app.config.js/ts was not evaluated (this tool never runs project code); only app.json was read.' : 'app.config.js/ts was not evaluated (this tool never runs project code); there is no app.json, so only the keys it names were read.');
   // Its text is still read: a key or option it names counts as set (the value is not interpreted).
   const dynText = ['app.config.js', 'app.config.ts', 'app.config.mjs', 'app.config.cjs'].filter(has).map((f) => stripJsComments(readText(root, f) || '')).join('\n');
+  // Where an Expo finding points: app.json, or the app.config.* file when there is no app.json.
+  const expoFile = appJson ? 'app.json' : (['app.config.ts', 'app.config.js', 'app.config.mjs', 'app.config.cjs'].find(has) || 'app.json');
   const dynMentions = (word) => !!word && new RegExp(`\\b${word}\\b`).test(dynText);
   const depText = [...depNames].join(' ');
 
@@ -864,7 +876,7 @@ function checkApp(root, view, { now, isTracked, workspaces }) {
   const capConfigs = ['capacitor.config.json', 'capacitor.config.ts', 'capacitor.config.js'].filter(has);
   const isCapacitor = capConfigs.length > 0 || '@capacitor/core' in rootDeps;
   const isCordova = !!(cordovaXml && /<widget\b/.test(cordovaXml)) || 'cordova-ios' in rootDeps || 'cordova-android' in rootDeps;
-  const isExpo = !!expo || 'expo' in rootDeps;
+  const isExpo = !!expo || 'expo' in rootDeps || EXPO_CONFIG_TEXT.test(dynText);
   const isReactNative = !isExpo && 'react-native' in rootDeps;
   const pubspec = has('pubspec.yaml') ? readText(root, 'pubspec.yaml') || '' : '';
   const isFlutter = /^\s*flutter\s*:/m.test(pubspec);
@@ -1063,7 +1075,7 @@ function checkApp(root, view, { now, isTracked, workspaces }) {
     const optHint = deps.map((x) => EXPO_PLUGINS[x.dep] && EXPO_PLUGINS[x.dep].opts[key] ? `["${x.dep}", { "${EXPO_PLUGINS[x.dep].opts[key]}": "..." }]` : null).find(Boolean);
     add({
       id: 'missing-usage-description', severity: unsure ? 'warning' : 'blocker',
-      file: managedExpo ? 'app.json' : (plists.find((p) => !p.expo && !p.buildSettings) || plists.find((p) => !p.expo) || { file: 'Info.plist' }).file,
+      file: managedExpo ? expoFile : (plists.find((p) => !p.expo && !p.buildSettings) || plists.find((p) => !p.expo) || { file: 'Info.plist' }).file,
       what: `${by.join(', ')} ${by.length === 1 ? 'needs' : 'need'} ${key}, but no ${managedExpo ? 'app.json setting (ios.infoPlist or a config plugin option)' : 'Info.plist'} declares it.${unsure ? ' (app.config.js/ts was not read and may set it.)' : ''}`,
       why: key === 'NSFaceIDUsageDescription'
         ? 'Apple: "This key is required if your app uses APIs that access Face ID", and (LocalAuthentication) "Otherwise, authorization requests may fail." The library\'s own README says the same; App Review sees a Face ID login that does not work.'
@@ -1142,7 +1154,7 @@ function checkApp(root, view, { now, isTracked, workspaces }) {
     const aggregated = sdk != null && sdk >= 51;
     const libText = libs.map(([d, c]) => `${d} (${c.map(shortCategory).join(', ')})`).join(', ');
     add({
-      id: 'privacy-manifest-expo', severity: libs.length && !aggregated ? 'warning' : 'info', file: 'app.json',
+      id: 'privacy-manifest-expo', severity: libs.length && !aggregated ? 'warning' : 'info', file: expoFile,
       what: libs.length
         ? `expo.ios.privacyManifests is not set, and these dependencies use required-reason APIs: ${libText}.`
         : 'expo.ios.privacyManifests is not set.',
@@ -1167,7 +1179,7 @@ function checkApp(root, view, { now, isTracked, workspaces }) {
       || dynMentions('usesNonExemptEncryption') || dynMentions('ITSAppUsesNonExemptEncryption');
     if (!set && (mainPlists.length || isExpo)) {
       add({
-        id: 'export-compliance-key-missing', severity: 'info', file: (mainPlists[0] || { file: 'app.json' }).file,
+        id: 'export-compliance-key-missing', severity: 'info', file: (mainPlists[0] || { file: expoFile }).file,
         what: isExpo && !mainPlists.some((p) => !p.expo) ? 'expo.ios.config.usesNonExemptEncryption is not set.' : 'ITSAppUsesNonExemptEncryption is not set.',
         why: 'Without it every upload waits in App Store Connect for the encryption export question to be answered by hand before it can be tested or submitted.',
         fix: 'Set it to false only if the app uses no encryption or only exempt encryption (HTTPS, standard OS crypto). That is a legal answer, so decide it; do not guess.',
@@ -1242,7 +1254,11 @@ function checkApp(root, view, { now, isTracked, workspaces }) {
       else if (!declaredPerms.has(name)) declaredPerms.set(name, { file: f, line: lineAt(raw, m.index) });
     }
   }
-  if (!androidManifests.length && expo && expo.android && Array.isArray(expo.android.permissions)) {
+  // app.json permissions are written into the app manifest at prebuild. A committed app
+  // manifest (android/app/src/main) is what the build uses instead; a library or local
+  // module's own manifest is merged in and does not replace them.
+  const appManifestCommitted = androidManifests.some((f) => /(^|\/)app\/src\/main\/AndroidManifest\.xml$/.test(f));
+  if (!appManifestCommitted && expo && expo.android && Array.isArray(expo.android.permissions)) {
     const blocked = new Set((Array.isArray(expo.android.blockedPermissions) ? expo.android.blockedPermissions : []).map((p) => String(p).replace(/^android\.permission\./, '')));
     for (const p of expo.android.permissions) {
       const name = String(p).replace(/^android\.permission\./, '');
@@ -1707,6 +1723,7 @@ const USAGE = `Usage: node precheck.mjs [projectDir] [--json | --markdown] [--fa
 Checks a mobile app project for common App Store and Google Play rejection
 causes. Local and read-only: no account, no network, project code is never run.
 --markdown prints a Markdown report (for a CI job summary).
+Colour: on a terminal only; FORCE_COLOR=1 keeps it when piped, NO_COLOR turns it off.
 Exit code: 0 nothing at or above --fail-on (default: blocker), 1 found,
 2 usage error.`;
 
@@ -1780,6 +1797,13 @@ export function formatMarkdown(r) {
   return lines.join('\n');
 }
 
+/** Colour for the terminal report: NO_COLOR wins, then FORCE_COLOR (not "0"), then a TTY. */
+export function useColor(isTTY, env = {}) {
+  if (env.NO_COLOR) return false;
+  if (env.FORCE_COLOR !== undefined && env.FORCE_COLOR !== '') return env.FORCE_COLOR !== '0' && env.FORCE_COLOR !== 'false';
+  return !!isTTY;
+}
+
 function main(argv) {
   if (argv.includes('--mcp')) return serveMcp();
   if (argv.includes('--help') || argv.includes('-h')) { console.log(USAGE); return; }
@@ -1791,7 +1815,7 @@ function main(argv) {
   try { r = runPrecheck(args.dirs[0] || '.', { medium }); } catch (e) { console.error(e.message); process.exitCode = 2; return; }
   if (args.json) console.log(JSON.stringify(r, null, 2));
   else if (args.markdown) console.log(formatMarkdown(r));
-  else console.log(formatReport(r, { color: process.stdout.isTTY && !process.env.NO_COLOR, star: true }));
+  else console.log(formatReport(r, { color: useColor(process.stdout.isTTY, process.env), star: true }));
   process.exitCode = exitCodeFor(r, args.failOn);
 }
 

@@ -1,0 +1,14 @@
+// !$*UTF8*$!
+{
+	objects = {
+		1A0000000000000000000001 /* Release */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				INFOPLIST_FILE = App/Info.plist;
+				PRODUCT_BUNDLE_IDENTIFIER = com.example.wrappershell;
+				SDKROOT = iphoneos;
+			};
+			name = Release;
+		};
+	};
+}

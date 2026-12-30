@@ -38,6 +38,13 @@ node precheck.mjs path/to/your-app --markdown --fail-on blocker > precheck-repor
 Keep the Markdown as a build artifact or post it as a comment. To pin the script, replace
 `main` in the URL with a release tag or commit SHA.
 
+## Colour
+
+Piped output, such as a CI log, is plain text. Set `FORCE_COLOR=1` (any value but `0`,
+`false` or empty) for a coloured terminal report in a log that renders ANSI colours;
+`NO_COLOR` (any non-empty value) always wins. `--json` and `--markdown` output is never
+coloured.
+
 ## Exit codes
 
 | Code | Meaning |

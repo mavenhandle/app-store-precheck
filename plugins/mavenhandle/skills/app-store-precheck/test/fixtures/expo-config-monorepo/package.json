@@ -1,0 +1,5 @@
+{
+  "name": "expo-config-monorepo",
+  "private": true,
+  "workspaces": ["apps/*"]
+}

@@ -18,7 +18,8 @@ const BEFORE_DUE = new Date('2026-12-01T00:00:00Z');
 const AFTER_DUE = new Date('2027-02-01T00:00:00Z');
 
 // The CLI picks utm_medium from the environment; keep agent markers out of it.
-const cleanEnv = Object.fromEntries(Object.entries(process.env).filter(([k]) => k !== 'CLAUDECODE' && !k.startsWith('CODEX_') && k !== 'PRECHECK_UTM_MEDIUM'));
+// Colour variables are dropped too, so piped output stays plain unless a test sets them.
+const cleanEnv = Object.fromEntries(Object.entries(process.env).filter(([k]) => k !== 'CLAUDECODE' && !k.startsWith('CODEX_') && k !== 'PRECHECK_UTM_MEDIUM' && k !== 'FORCE_COLOR' && k !== 'NO_COLOR'));
 const CLOSING_CLI = closingLine('cli');
 
 const ids = (r, severity) => r.findings.filter((f) => !severity || f.severity === severity).map((f) => f.id).sort();
@@ -933,4 +934,70 @@ test('study FP: a project.pbxproj over 1 MB is still read (INFOPLIST_FILE of a l
   try {
     assert.deepEqual(runPrecheck(dir, { now: AFTER_DUE }).findings.map((f) => f.id), []);
   } finally { rmSync(dir, { recursive: true, force: true }); }
+});
+
+// --- v1.8.2: misses found in the study ------------------------------------------
+
+test('study miss: an Expo app configured only by app.config.ts in a monorepo is found', () => {
+  const root = join(fixtures, 'expo-config-monorepo');
+  const r = runPrecheck(root, { now: AFTER_DUE });
+  assert.deepEqual(r.apps.map((a) => a.path), ['apps/mobile']);
+  assert.deepEqual(r.projectTypes, ['Expo']);
+  assert.deepEqual(r.platforms, ['ios', 'android']);
+  // Keys named in app.config.ts count as set.
+  assert.ok(!r.findings.some((f) => f.id === 'missing-usage-description'), 'NSCameraUsageDescription is set in app.config.ts');
+  const pm = r.findings.find((f) => f.id === 'privacy-manifest-expo');
+  assert.ok(pm, 'the app is checked');
+  assert.equal(pm.app, 'apps/mobile');
+  assert.equal(pm.file, 'apps/mobile/app.config.ts', 'points at the config file that exists');
+  assert.ok(r.notes.some((n) => /there is no app\.json/.test(n)));
+  // An app.config.ts that is not an Expo config (Angular names one src/app/app.config.ts) is not an app.
+  const dir = project({
+    'package.json': JSON.stringify({ name: 'web', dependencies: { '@angular/core': '^19.0.0' } }),
+    'src/app/app.config.ts': "import { ApplicationConfig } from '@angular/core';\nexport const appConfig: ApplicationConfig = { providers: [] };\n",
+  });
+  try {
+    assert.deepEqual(discoverApps(dir, ['package.json', 'src/app/app.config.ts'], []), []);
+  } finally { rmSync(dir, { recursive: true, force: true }); }
+});
+
+test('study miss: a Capacitor project inside a folder named ios/ is Capacitor, not native iOS', () => {
+  const r = runPrecheck(join(fixtures, 'capacitor-in-ios-folder'), { now: AFTER_DUE });
+  assert.deepEqual(r.apps.map((a) => a.path), ['ios']);
+  assert.deepEqual(r.projectTypes, ['Capacitor']);
+  assert.equal(r.webWrapper, true);
+  const loader = r.findings.find((f) => f.id === 'remote-content-loader');
+  assert.ok(loader, 'web-wrapper checks run');
+  assert.equal(loader.severity, 'warning');
+  assert.equal(loader.file, 'ios/capacitor.config.ts');
+});
+
+test('study miss: Expo android.permissions still count when a local module has its own AndroidManifest.xml', () => {
+  const r = runPrecheck(join(fixtures, 'expo-permissions-module'), { now: AFTER_DUE });
+  const f = r.findings.find((x) => x.id === 'play-restricted-permission');
+  assert.ok(f, 'FOREGROUND_SERVICE_LOCATION from app.json is reported');
+  assert.equal(f.file, 'app.json');
+  assert.match(f.what, /FOREGROUND_SERVICE_LOCATION/);
+  // A committed app manifest is what the build uses: app.json permissions are not re-added on top of it.
+  const dir = project({
+    'package.json': JSON.stringify({ dependencies: { expo: '~52.0.0' } }),
+    'app.json': JSON.stringify({ expo: { name: 'x', android: { permissions: ['READ_SMS'] } } }),
+    'android/settings.gradle': "include ':app'\n",
+    'android/app/build.gradle': 'android { defaultConfig { targetSdkVersion 35 } }\n',
+    'android/app/src/main/AndroidManifest.xml': '<manifest xmlns:android="http://schemas.android.com/apk/res/android"><uses-permission android:name="android.permission.INTERNET" /></manifest>',
+  });
+  try {
+    assert.ok(!runPrecheck(dir, { now: AFTER_DUE }).findings.some((x) => x.id === 'play-restricted-permission'));
+  } finally { rmSync(dir, { recursive: true, force: true }); }
+});
+
+test('CLI colour: FORCE_COLOR turns colour on in piped output, NO_COLOR wins', () => {
+  const run = (extra) => spawnSync(process.execPath, [script, join(fixtures, 'capacitor-bad')], { encoding: 'utf8', env: { ...cleanEnv, ...extra } }).stdout;
+  const ESC = /\x1b\[/;
+  assert.doesNotMatch(run({}), ESC, 'piped output is plain by default');
+  assert.match(run({ FORCE_COLOR: '1' }), ESC);
+  assert.match(run({ FORCE_COLOR: 'true' }), ESC);
+  assert.doesNotMatch(run({ FORCE_COLOR: '0' }), ESC);
+  assert.doesNotMatch(run({ FORCE_COLOR: '' }), ESC);
+  assert.doesNotMatch(run({ FORCE_COLOR: '1', NO_COLOR: '1' }), ESC);
 });
