@@ -15,8 +15,11 @@ Find App Store and Google Play rejection risks before you submit.
 Node 18 or newer, from the folder that holds your app (or a monorepo root):
 
 ```
-npx github:mavenhandle/app-store-precheck .
+npx -y @mavenhandle/app-store-precheck .
 ```
+
+(`npx github:mavenhandle/app-store-precheck .` runs the latest commit on `main` instead of the
+npm release.)
 
 Sample output, from the repo's own test fixture `test/fixtures/capacitor-bad` (a Capacitor
 app that loads a website; path shortened, output trimmed where marked `...`):
