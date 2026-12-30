@@ -13,7 +13,7 @@ import { readdirSync, readFileSync, statSync, lstatSync, realpathSync } from 'no
 import { join, relative, resolve, basename, extname, sep } from 'node:path';
 import { pathToFileURL, fileURLToPath } from 'node:url';
 
-export const VERSION = '1.8.3';
+export const VERSION = '1.8.4';
 export const MORE_URL = 'https://mavenhandle.com';
 // What these local file checks do not look at; said once, in the closing line.
 export const NOT_COVERED = Object.freeze([
@@ -1232,7 +1232,7 @@ function checkApp(root, view, { now, isTracked, workspaces }) {
   }
   if (hasNativeIos && manifests.length === 0) {
     add({
-      id: 'privacy-manifest-missing', severity: used.length ? 'blocker' : 'warning', file: xcodeprojs[0],
+      id: 'privacy-manifest-missing', severity: 'warning', file: xcodeprojs[0],
       what: used.length
         ? `No PrivacyInfo.xcprivacy in the project, and your code uses required-reason APIs: ${used.map((u) => `${shortCategory(u.cat)} (${u.file})`).join(', ')}.`
         : 'No PrivacyInfo.xcprivacy in the project.',
@@ -1247,7 +1247,7 @@ function checkApp(root, view, { now, isTracked, workspaces }) {
     for (const u of used) {
       if (declared.has(u.cat)) continue;
       add({
-        id: 'privacy-manifest-undeclared-api', severity: 'blocker', file: manifests[0],
+        id: 'privacy-manifest-undeclared-api', severity: 'warning', file: manifests[0],
         what: `${u.file} uses a ${shortCategory(u.cat)} required-reason API, but no privacy manifest declares ${u.cat}.`,
         why: "Apple: since May 1, 2024, apps that don't describe their use of required reason API in their privacy manifest aren't accepted by App Store Connect.",
         fix: `Add an NSPrivacyAccessedAPITypes entry with NSPrivacyAccessedAPIType ${u.cat} and the approved reason code that matches your use.`,

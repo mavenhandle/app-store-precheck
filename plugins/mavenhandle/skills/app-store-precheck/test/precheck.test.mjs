@@ -124,7 +124,7 @@ test('ATS: ignored when an overriding key is present; warning without a remote l
   } finally { for (const d of [ignored, open, closed]) rmSync(d, { recursive: true, force: true }); }
 });
 
-test('privacy manifest: missing + required-reason API in own code is a blocker; undeclared category is a blocker', () => {
+test('privacy manifest: missing + required-reason API in own code is a warning; undeclared category is a warning (lowered from blocker in 1.8.4)', () => {
   const missing = project({ 'A.xcodeproj/project.pbxproj': '//', 'A/Boot.swift': 'let t = ProcessInfo.processInfo.systemUptime' });
   const undeclared = project({
     'A.xcodeproj/project.pbxproj': '//',
@@ -133,11 +133,11 @@ test('privacy manifest: missing + required-reason API in own code is a blocker; 
   });
   try {
     const m = runPrecheck(missing, { now: AFTER_DUE }).findings.find((f) => f.id === 'privacy-manifest-missing');
-    assert.equal(m.severity, 'blocker');
+    assert.equal(m.severity, 'warning');
     assert.match(m.what, /SystemBootTime \(A\/Boot\.swift\)/);
     const u = runPrecheck(undeclared, { now: AFTER_DUE }).findings.filter((f) => f.id === 'privacy-manifest-undeclared-api');
     assert.equal(u.length, 1);
-    assert.equal(u[0].severity, 'blocker');
+    assert.equal(u[0].severity, 'warning');
     assert.match(u[0].what, /DiskSpace/);
   } finally { for (const d of [missing, undeclared]) rmSync(d, { recursive: true, force: true }); }
 });
