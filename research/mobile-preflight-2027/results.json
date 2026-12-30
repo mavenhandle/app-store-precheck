@@ -1,0 +1,2556 @@
+{
+ "study": "State of mobile app preflight 2027",
+ "sample_date": "2026-12-30",
+ "scanner": {
+  "package": "@mavenhandle/app-store-precheck",
+  "version": "1.8.1",
+  "commit": "0c2109e"
+ },
+ "excluded_from_counts": [
+  "asc-age-rating-questions (a dated App Store Connect reminder shown for every iOS app, not a property of the project)"
+ ],
+ "classes": {
+  "confirmed": "established configuration issue, checked by hand in the files",
+  "conditional": "real configuration that is a risk only in some contexts (for example a Play Console declaration that may already be filed, or a key a self-hosted client legitimately needs)",
+  "false_positive": "the scanner was wrong",
+  "inconclusive": "could not be settled from the repository alone"
+ },
+ "repositories": [
+  {
+   "id": "expo-01",
+   "framework": "expo",
+   "store_link_in_readme": true,
+   "ios": false,
+   "android": false
+  },
+  {
+   "id": "expo-02",
+   "framework": "expo",
+   "store_link_in_readme": true,
+   "ios": true,
+   "android": true
+  },
+  {
+   "id": "expo-03",
+   "framework": "expo",
+   "store_link_in_readme": true,
+   "ios": false,
+   "android": false
+  },
+  {
+   "id": "expo-04",
+   "framework": "expo",
+   "store_link_in_readme": true,
+   "ios": true,
+   "android": true
+  },
+  {
+   "id": "expo-05",
+   "framework": "expo",
+   "store_link_in_readme": true,
+   "ios": true,
+   "android": true
+  },
+  {
+   "id": "rn-01",
+   "framework": "react-native",
+   "store_link_in_readme": true,
+   "ios": true,
+   "android": true
+  },
+  {
+   "id": "rn-02",
+   "framework": "react-native",
+   "store_link_in_readme": true,
+   "ios": true,
+   "android": true
+  },
+  {
+   "id": "rn-03",
+   "framework": "react-native",
+   "store_link_in_readme": true,
+   "ios": true,
+   "android": true
+  },
+  {
+   "id": "rn-04",
+   "framework": "react-native",
+   "store_link_in_readme": true,
+   "ios": true,
+   "android": true
+  },
+  {
+   "id": "rn-05",
+   "framework": "react-native",
+   "store_link_in_readme": true,
+   "ios": true,
+   "android": true
+  },
+  {
+   "id": "cap-01",
+   "framework": "capacitor-cordova",
+   "store_link_in_readme": true,
+   "ios": true,
+   "android": true
+  },
+  {
+   "id": "cap-02",
+   "framework": "capacitor-cordova",
+   "store_link_in_readme": true,
+   "ios": true,
+   "android": true
+  },
+  {
+   "id": "cap-03",
+   "framework": "capacitor-cordova",
+   "store_link_in_readme": false,
+   "ios": true,
+   "android": true
+  },
+  {
+   "id": "cap-04",
+   "framework": "capacitor-cordova",
+   "store_link_in_readme": false,
+   "ios": true,
+   "android": true
+  },
+  {
+   "id": "cap-05",
+   "framework": "capacitor-cordova",
+   "store_link_in_readme": false,
+   "ios": true,
+   "android": true
+  },
+  {
+   "id": "flutter-01",
+   "framework": "flutter",
+   "store_link_in_readme": true,
+   "ios": true,
+   "android": true
+  },
+  {
+   "id": "flutter-02",
+   "framework": "flutter",
+   "store_link_in_readme": true,
+   "ios": true,
+   "android": true
+  },
+  {
+   "id": "flutter-03",
+   "framework": "flutter",
+   "store_link_in_readme": true,
+   "ios": true,
+   "android": true
+  },
+  {
+   "id": "flutter-04",
+   "framework": "flutter",
+   "store_link_in_readme": true,
+   "ios": true,
+   "android": true
+  },
+  {
+   "id": "flutter-05",
+   "framework": "flutter",
+   "store_link_in_readme": true,
+   "ios": true,
+   "android": true
+  },
+  {
+   "id": "ios-01",
+   "framework": "ios-native",
+   "store_link_in_readme": true,
+   "ios": true,
+   "android": false
+  },
+  {
+   "id": "ios-02",
+   "framework": "ios-native",
+   "store_link_in_readme": true,
+   "ios": true,
+   "android": false
+  },
+  {
+   "id": "ios-03",
+   "framework": "ios-native",
+   "store_link_in_readme": true,
+   "ios": true,
+   "android": false
+  },
+  {
+   "id": "ios-04",
+   "framework": "ios-native",
+   "store_link_in_readme": true,
+   "ios": true,
+   "android": false
+  },
+  {
+   "id": "ios-05",
+   "framework": "ios-native",
+   "store_link_in_readme": true,
+   "ios": true,
+   "android": false
+  },
+  {
+   "id": "android-01",
+   "framework": "android-native",
+   "store_link_in_readme": true,
+   "ios": false,
+   "android": true
+  },
+  {
+   "id": "android-02",
+   "framework": "android-native",
+   "store_link_in_readme": true,
+   "ios": false,
+   "android": true
+  },
+  {
+   "id": "android-03",
+   "framework": "android-native",
+   "store_link_in_readme": true,
+   "ios": false,
+   "android": true
+  },
+  {
+   "id": "android-04",
+   "framework": "android-native",
+   "store_link_in_readme": true,
+   "ios": false,
+   "android": true
+  },
+  {
+   "id": "android-05",
+   "framework": "android-native",
+   "store_link_in_readme": true,
+   "ios": false,
+   "android": true
+  }
+ ],
+ "totals": {
+  "findings": 143,
+  "confirmed": 18,
+  "conditional": 66,
+  "false_positive": 57,
+  "inconclusive": 2,
+  "by_severity": {
+   "blocker": {
+    "findings": 28,
+    "confirmed": 13,
+    "conditional": 3,
+    "false_positive": 12,
+    "inconclusive": 0
+   },
+   "warning": {
+    "findings": 103,
+    "confirmed": 0,
+    "conditional": 62,
+    "false_positive": 39,
+    "inconclusive": 2
+   },
+   "info": {
+    "findings": 12,
+    "confirmed": 5,
+    "conditional": 1,
+    "false_positive": 6,
+    "inconclusive": 0
+   }
+  }
+ },
+ "per_check": {
+  "ats-arbitrary-loads": {
+   "eligible_repos": 23,
+   "findings": 24,
+   "by_class": {
+    "confirmed": 1,
+    "conditional": 22,
+    "false_positive": 1,
+    "inconclusive": 0
+   },
+   "repos_flagged": 10,
+   "repos_with_confirmed_or_conditional": 10,
+   "repos_with_confirmed": 1
+  },
+  "unused-usage-description": {
+   "eligible_repos": 23,
+   "findings": 27,
+   "by_class": {
+    "confirmed": 0,
+    "conditional": 9,
+    "false_positive": 17,
+    "inconclusive": 1
+   },
+   "repos_flagged": 9,
+   "repos_with_confirmed_or_conditional": 5,
+   "repos_with_confirmed": 0
+  },
+  "missing-usage-description": {
+   "eligible_repos": 23,
+   "findings": 11,
+   "by_class": {
+    "confirmed": 0,
+    "conditional": 1,
+    "false_positive": 10,
+    "inconclusive": 0
+   },
+   "repos_flagged": 4,
+   "repos_with_confirmed_or_conditional": 1,
+   "repos_with_confirmed": 0
+  },
+  "privacy-manifest-missing": {
+   "eligible_repos": 23,
+   "findings": 16,
+   "by_class": {
+    "confirmed": 9,
+    "conditional": 4,
+    "false_positive": 3,
+    "inconclusive": 0
+   },
+   "repos_flagged": 10,
+   "repos_with_confirmed_or_conditional": 9,
+   "repos_with_confirmed": 6
+  },
+  "privacy-manifest-undeclared-api": {
+   "eligible_repos": 23,
+   "findings": 3,
+   "by_class": {
+    "confirmed": 3,
+    "conditional": 0,
+    "false_positive": 0,
+    "inconclusive": 0
+   },
+   "repos_flagged": 1,
+   "repos_with_confirmed_or_conditional": 1,
+   "repos_with_confirmed": 1
+  },
+  "privacy-manifest-invalid-reason": {
+   "eligible_repos": 23,
+   "findings": 0,
+   "by_class": {
+    "confirmed": 0,
+    "conditional": 0,
+    "false_positive": 0,
+    "inconclusive": 0
+   },
+   "repos_flagged": 0,
+   "repos_with_confirmed_or_conditional": 0,
+   "repos_with_confirmed": 0
+  },
+  "privacy-manifest-tracking-domains": {
+   "eligible_repos": 23,
+   "findings": 0,
+   "by_class": {
+    "confirmed": 0,
+    "conditional": 0,
+    "false_positive": 0,
+    "inconclusive": 0
+   },
+   "repos_flagged": 0,
+   "repos_with_confirmed_or_conditional": 0,
+   "repos_with_confirmed": 0
+  },
+  "export-compliance-key-missing": {
+   "eligible_repos": 23,
+   "findings": 7,
+   "by_class": {
+    "confirmed": 2,
+    "conditional": 0,
+    "false_positive": 5,
+    "inconclusive": 0
+   },
+   "repos_flagged": 6,
+   "repos_with_confirmed_or_conditional": 2,
+   "repos_with_confirmed": 2
+  },
+  "ipad-orientations": {
+   "eligible_repos": 23,
+   "findings": 1,
+   "by_class": {
+    "confirmed": 1,
+    "conditional": 0,
+    "false_positive": 0,
+    "inconclusive": 0
+   },
+   "repos_flagged": 1,
+   "repos_with_confirmed_or_conditional": 1,
+   "repos_with_confirmed": 1
+  },
+  "third-party-login-without-alternative": {
+   "eligible_repos": 23,
+   "findings": 1,
+   "by_class": {
+    "confirmed": 0,
+    "conditional": 0,
+    "false_positive": 1,
+    "inconclusive": 0
+   },
+   "repos_flagged": 1,
+   "repos_with_confirmed_or_conditional": 0,
+   "repos_with_confirmed": 0
+  },
+  "tracking-sdk-without-att": {
+   "eligible_repos": 23,
+   "findings": 1,
+   "by_class": {
+    "confirmed": 0,
+    "conditional": 1,
+    "false_positive": 0,
+    "inconclusive": 0
+   },
+   "repos_flagged": 1,
+   "repos_with_confirmed_or_conditional": 1,
+   "repos_with_confirmed": 0
+  },
+  "external-payments-without-iap": {
+   "eligible_repos": 23,
+   "findings": 0,
+   "by_class": {
+    "confirmed": 0,
+    "conditional": 0,
+    "false_positive": 0,
+    "inconclusive": 0
+   },
+   "repos_flagged": 0,
+   "repos_with_confirmed_or_conditional": 0,
+   "repos_with_confirmed": 0
+  },
+  "iap-without-restore": {
+   "eligible_repos": 23,
+   "findings": 0,
+   "by_class": {
+    "confirmed": 0,
+    "conditional": 0,
+    "false_positive": 0,
+    "inconclusive": 0
+   },
+   "repos_flagged": 0,
+   "repos_with_confirmed_or_conditional": 0,
+   "repos_with_confirmed": 0
+  },
+  "subscription-terms-missing": {
+   "eligible_repos": 23,
+   "findings": 1,
+   "by_class": {
+    "confirmed": 0,
+    "conditional": 1,
+    "false_positive": 0,
+    "inconclusive": 0
+   },
+   "repos_flagged": 1,
+   "repos_with_confirmed_or_conditional": 1,
+   "repos_with_confirmed": 0
+  },
+  "android-target-api": {
+   "eligible_repos": 23,
+   "findings": 3,
+   "by_class": {
+    "confirmed": 1,
+    "conditional": 1,
+    "false_positive": 1,
+    "inconclusive": 0
+   },
+   "repos_flagged": 3,
+   "repos_with_confirmed_or_conditional": 2,
+   "repos_with_confirmed": 1
+  },
+  "android-exported-missing": {
+   "eligible_repos": 23,
+   "findings": 1,
+   "by_class": {
+    "confirmed": 0,
+    "conditional": 1,
+    "false_positive": 0,
+    "inconclusive": 0
+   },
+   "repos_flagged": 1,
+   "repos_with_confirmed_or_conditional": 1,
+   "repos_with_confirmed": 0
+  },
+  "play-restricted-permission": {
+   "eligible_repos": 23,
+   "findings": 24,
+   "by_class": {
+    "confirmed": 0,
+    "conditional": 24,
+    "false_positive": 0,
+    "inconclusive": 0
+   },
+   "repos_flagged": 14,
+   "repos_with_confirmed_or_conditional": 14,
+   "repos_with_confirmed": 0
+  },
+  "android-debuggable-release": {
+   "eligible_repos": 23,
+   "findings": 0,
+   "by_class": {
+    "confirmed": 0,
+    "conditional": 0,
+    "false_positive": 0,
+    "inconclusive": 0
+   },
+   "repos_flagged": 0,
+   "repos_with_confirmed_or_conditional": 0,
+   "repos_with_confirmed": 0
+  },
+  "default-usage-description": {
+   "eligible_repos": 3,
+   "findings": 4,
+   "by_class": {
+    "confirmed": 0,
+    "conditional": 0,
+    "false_positive": 4,
+    "inconclusive": 0
+   },
+   "repos_flagged": 1,
+   "repos_with_confirmed_or_conditional": 0,
+   "repos_with_confirmed": 0
+  },
+  "privacy-manifest-expo": {
+   "eligible_repos": 3,
+   "findings": 1,
+   "by_class": {
+    "confirmed": 0,
+    "conditional": 0,
+    "false_positive": 1,
+    "inconclusive": 0
+   },
+   "repos_flagged": 1,
+   "repos_with_confirmed_or_conditional": 0,
+   "repos_with_confirmed": 0
+  },
+  "remote-content-loader": {
+   "eligible_repos": 4,
+   "findings": 1,
+   "by_class": {
+    "confirmed": 0,
+    "conditional": 1,
+    "false_positive": 0,
+    "inconclusive": 0
+   },
+   "repos_flagged": 1,
+   "repos_with_confirmed_or_conditional": 1,
+   "repos_with_confirmed": 0
+  },
+  "dev-host-in-shipped-code": {
+   "eligible_repos": 28,
+   "findings": 12,
+   "by_class": {
+    "confirmed": 0,
+    "conditional": 0,
+    "false_positive": 11,
+    "inconclusive": 1
+   },
+   "repos_flagged": 11,
+   "repos_with_confirmed_or_conditional": 0,
+   "repos_with_confirmed": 0
+  },
+  "account-deletion-missing": {
+   "eligible_repos": 28,
+   "findings": 0,
+   "by_class": {
+    "confirmed": 0,
+    "conditional": 0,
+    "false_positive": 0,
+    "inconclusive": 0
+   },
+   "repos_flagged": 0,
+   "repos_with_confirmed_or_conditional": 0,
+   "repos_with_confirmed": 0
+  },
+  "signing-material-committed": {
+   "eligible_repos": 28,
+   "findings": 5,
+   "by_class": {
+    "confirmed": 1,
+    "conditional": 1,
+    "false_positive": 3,
+    "inconclusive": 0
+   },
+   "repos_flagged": 5,
+   "repos_with_confirmed_or_conditional": 2,
+   "repos_with_confirmed": 1
+  }
+ },
+ "per_framework": {
+  "expo": {
+   "repos": 5,
+   "repos_detected": 3,
+   "apps_detected": 3,
+   "findings": 16,
+   "by_class": {
+    "confirmed": 3,
+    "conditional": 5,
+    "false_positive": 8,
+    "inconclusive": 0
+   },
+   "repos_with_confirmed": 1,
+   "repos_with_confirmed_or_conditional": 2
+  },
+  "react-native": {
+   "repos": 5,
+   "repos_detected": 5,
+   "apps_detected": 5,
+   "findings": 22,
+   "by_class": {
+    "confirmed": 1,
+    "conditional": 14,
+    "false_positive": 6,
+    "inconclusive": 1
+   },
+   "repos_with_confirmed": 1,
+   "repos_with_confirmed_or_conditional": 5
+  },
+  "capacitor-cordova": {
+   "repos": 5,
+   "repos_detected": 5,
+   "apps_detected": 6,
+   "findings": 13,
+   "by_class": {
+    "confirmed": 2,
+    "conditional": 7,
+    "false_positive": 4,
+    "inconclusive": 0
+   },
+   "repos_with_confirmed": 2,
+   "repos_with_confirmed_or_conditional": 5
+  },
+  "flutter": {
+   "repos": 5,
+   "repos_detected": 5,
+   "apps_detected": 17,
+   "findings": 36,
+   "by_class": {
+    "confirmed": 8,
+    "conditional": 17,
+    "false_positive": 11,
+    "inconclusive": 0
+   },
+   "repos_with_confirmed": 3,
+   "repos_with_confirmed_or_conditional": 5
+  },
+  "ios-native": {
+   "repos": 5,
+   "repos_detected": 5,
+   "apps_detected": 8,
+   "findings": 44,
+   "by_class": {
+    "confirmed": 4,
+    "conditional": 14,
+    "false_positive": 25,
+    "inconclusive": 1
+   },
+   "repos_with_confirmed": 3,
+   "repos_with_confirmed_or_conditional": 3
+  },
+  "android-native": {
+   "repos": 5,
+   "repos_detected": 5,
+   "apps_detected": 5,
+   "findings": 12,
+   "by_class": {
+    "confirmed": 0,
+    "conditional": 9,
+    "false_positive": 3,
+    "inconclusive": 0
+   },
+   "repos_with_confirmed": 0,
+   "repos_with_confirmed_or_conditional": 4
+  }
+ },
+ "findings": [
+  {
+   "repo": "expo-02",
+   "framework": "expo",
+   "check": "privacy-manifest-undeclared-api",
+   "severity": "blocker",
+   "validation": "confirmed"
+  },
+  {
+   "repo": "expo-02",
+   "framework": "expo",
+   "check": "privacy-manifest-undeclared-api",
+   "severity": "blocker",
+   "validation": "confirmed"
+  },
+  {
+   "repo": "expo-02",
+   "framework": "expo",
+   "check": "privacy-manifest-undeclared-api",
+   "severity": "blocker",
+   "validation": "confirmed"
+  },
+  {
+   "repo": "expo-02",
+   "framework": "expo",
+   "check": "ats-arbitrary-loads",
+   "severity": "warning",
+   "validation": "conditional"
+  },
+  {
+   "repo": "expo-02",
+   "framework": "expo",
+   "check": "ats-arbitrary-loads",
+   "severity": "warning",
+   "validation": "conditional"
+  },
+  {
+   "repo": "expo-02",
+   "framework": "expo",
+   "check": "play-restricted-permission",
+   "severity": "warning",
+   "validation": "conditional"
+  },
+  {
+   "repo": "expo-02",
+   "framework": "expo",
+   "check": "dev-host-in-shipped-code",
+   "severity": "warning",
+   "validation": "false_positive"
+  },
+  {
+   "repo": "expo-04",
+   "framework": "expo",
+   "check": "default-usage-description",
+   "severity": "warning",
+   "validation": "false_positive"
+  },
+  {
+   "repo": "expo-04",
+   "framework": "expo",
+   "check": "default-usage-description",
+   "severity": "warning",
+   "validation": "false_positive"
+  },
+  {
+   "repo": "expo-04",
+   "framework": "expo",
+   "check": "default-usage-description",
+   "severity": "warning",
+   "validation": "false_positive"
+  },
+  {
+   "repo": "expo-04",
+   "framework": "expo",
+   "check": "default-usage-description",
+   "severity": "warning",
+   "validation": "false_positive"
+  },
+  {
+   "repo": "expo-04",
+   "framework": "expo",
+   "check": "dev-host-in-shipped-code",
+   "severity": "warning",
+   "validation": "false_positive"
+  },
+  {
+   "repo": "expo-04",
+   "framework": "expo",
+   "check": "privacy-manifest-expo",
+   "severity": "info",
+   "validation": "false_positive"
+  },
+  {
+   "repo": "expo-04",
+   "framework": "expo",
+   "check": "export-compliance-key-missing",
+   "severity": "info",
+   "validation": "false_positive"
+  },
+  {
+   "repo": "expo-05",
+   "framework": "expo",
+   "check": "ats-arbitrary-loads",
+   "severity": "warning",
+   "validation": "conditional"
+  },
+  {
+   "repo": "expo-05",
+   "framework": "expo",
+   "check": "play-restricted-permission",
+   "severity": "warning",
+   "validation": "conditional"
+  },
+  {
+   "repo": "rn-01",
+   "framework": "react-native",
+   "check": "dev-host-in-shipped-code",
+   "severity": "warning",
+   "validation": "inconclusive"
+  },
+  {
+   "repo": "rn-01",
+   "framework": "react-native",
+   "check": "signing-material-committed",
+   "severity": "warning",
+   "validation": "false_positive"
+  },
+  {
+   "repo": "rn-01",
+   "framework": "react-native",
+   "check": "tracking-sdk-without-att",
+   "severity": "info",
+   "validation": "conditional"
+  },
+  {
+   "repo": "rn-02",
+   "framework": "react-native",
+   "check": "unused-usage-description",
+   "severity": "warning",
+   "validation": "conditional"
+  },
+  {
+   "repo": "rn-02",
+   "framework": "react-native",
+   "check": "unused-usage-description",
+   "severity": "warning",
+   "validation": "conditional"
+  },
+  {
+   "repo": "rn-02",
+   "framework": "react-native",
+   "check": "unused-usage-description",
+   "severity": "warning",
+   "validation": "conditional"
+  },
+  {
+   "repo": "rn-02",
+   "framework": "react-native",
+   "check": "subscription-terms-missing",
+   "severity": "warning",
+   "validation": "conditional"
+  },
+  {
+   "repo": "rn-02",
+   "framework": "react-native",
+   "check": "export-compliance-key-missing",
+   "severity": "info",
+   "validation": "confirmed"
+  },
+  {
+   "repo": "rn-03",
+   "framework": "react-native",
+   "check": "android-target-api",
+   "severity": "blocker",
+   "validation": "conditional"
+  },
+  {
+   "repo": "rn-03",
+   "framework": "react-native",
+   "check": "android-exported-missing",
+   "severity": "blocker",
+   "validation": "conditional"
+  },
+  {
+   "repo": "rn-03",
+   "framework": "react-native",
+   "check": "play-restricted-permission",
+   "severity": "warning",
+   "validation": "conditional"
+  },
+  {
+   "repo": "rn-03",
+   "framework": "react-native",
+   "check": "third-party-login-without-alternative",
+   "severity": "warning",
+   "validation": "false_positive"
+  },
+  {
+   "repo": "rn-04",
+   "framework": "react-native",
+   "check": "ats-arbitrary-loads",
+   "severity": "warning",
+   "validation": "conditional"
+  },
+  {
+   "repo": "rn-04",
+   "framework": "react-native",
+   "check": "dev-host-in-shipped-code",
+   "severity": "warning",
+   "validation": "false_positive"
+  },
+  {
+   "repo": "rn-05",
+   "framework": "react-native",
+   "check": "ats-arbitrary-loads",
+   "severity": "warning",
+   "validation": "conditional"
+  },
+  {
+   "repo": "rn-05",
+   "framework": "react-native",
+   "check": "ats-arbitrary-loads",
+   "severity": "warning",
+   "validation": "conditional"
+  },
+  {
+   "repo": "rn-05",
+   "framework": "react-native",
+   "check": "unused-usage-description",
+   "severity": "warning",
+   "validation": "false_positive"
+  },
+  {
+   "repo": "rn-05",
+   "framework": "react-native",
+   "check": "unused-usage-description",
+   "severity": "warning",
+   "validation": "false_positive"
+  },
+  {
+   "repo": "rn-05",
+   "framework": "react-native",
+   "check": "unused-usage-description",
+   "severity": "warning",
+   "validation": "conditional"
+  },
+  {
+   "repo": "rn-05",
+   "framework": "react-native",
+   "check": "unused-usage-description",
+   "severity": "warning",
+   "validation": "conditional"
+  },
+  {
+   "repo": "rn-05",
+   "framework": "react-native",
+   "check": "play-restricted-permission",
+   "severity": "warning",
+   "validation": "conditional"
+  },
+  {
+   "repo": "rn-05",
+   "framework": "react-native",
+   "check": "dev-host-in-shipped-code",
+   "severity": "warning",
+   "validation": "false_positive"
+  },
+  {
+   "repo": "cap-01",
+   "framework": "capacitor-cordova",
+   "check": "ats-arbitrary-loads",
+   "severity": "warning",
+   "validation": "conditional"
+  },
+  {
+   "repo": "cap-02",
+   "framework": "capacitor-cordova",
+   "check": "unused-usage-description",
+   "severity": "warning",
+   "validation": "false_positive"
+  },
+  {
+   "repo": "cap-02",
+   "framework": "capacitor-cordova",
+   "check": "unused-usage-description",
+   "severity": "warning",
+   "validation": "false_positive"
+  },
+  {
+   "repo": "cap-02",
+   "framework": "capacitor-cordova",
+   "check": "privacy-manifest-missing",
+   "severity": "warning",
+   "validation": "conditional"
+  },
+  {
+   "repo": "cap-03",
+   "framework": "capacitor-cordova",
+   "check": "privacy-manifest-missing",
+   "severity": "blocker",
+   "validation": "confirmed"
+  },
+  {
+   "repo": "cap-04",
+   "framework": "capacitor-cordova",
+   "check": "play-restricted-permission",
+   "severity": "warning",
+   "validation": "conditional"
+  },
+  {
+   "repo": "cap-05",
+   "framework": "capacitor-cordova",
+   "check": "privacy-manifest-missing",
+   "severity": "blocker",
+   "validation": "confirmed"
+  },
+  {
+   "repo": "cap-05",
+   "framework": "capacitor-cordova",
+   "check": "remote-content-loader",
+   "severity": "warning",
+   "validation": "conditional"
+  },
+  {
+   "repo": "cap-05",
+   "framework": "capacitor-cordova",
+   "check": "ats-arbitrary-loads",
+   "severity": "warning",
+   "validation": "conditional"
+  },
+  {
+   "repo": "cap-05",
+   "framework": "capacitor-cordova",
+   "check": "unused-usage-description",
+   "severity": "warning",
+   "validation": "false_positive"
+  },
+  {
+   "repo": "cap-05",
+   "framework": "capacitor-cordova",
+   "check": "play-restricted-permission",
+   "severity": "warning",
+   "validation": "conditional"
+  },
+  {
+   "repo": "cap-05",
+   "framework": "capacitor-cordova",
+   "check": "play-restricted-permission",
+   "severity": "warning",
+   "validation": "conditional"
+  },
+  {
+   "repo": "cap-05",
+   "framework": "capacitor-cordova",
+   "check": "dev-host-in-shipped-code",
+   "severity": "warning",
+   "validation": "false_positive"
+  },
+  {
+   "repo": "flutter-01",
+   "framework": "flutter",
+   "check": "unused-usage-description",
+   "severity": "warning",
+   "validation": "conditional"
+  },
+  {
+   "repo": "flutter-01",
+   "framework": "flutter",
+   "check": "privacy-manifest-missing",
+   "severity": "warning",
+   "validation": "conditional"
+  },
+  {
+   "repo": "flutter-01",
+   "framework": "flutter",
+   "check": "signing-material-committed",
+   "severity": "warning",
+   "validation": "conditional"
+  },
+  {
+   "repo": "flutter-02",
+   "framework": "flutter",
+   "check": "privacy-manifest-missing",
+   "severity": "blocker",
+   "validation": "confirmed"
+  },
+  {
+   "repo": "flutter-02",
+   "framework": "flutter",
+   "check": "privacy-manifest-missing",
+   "severity": "blocker",
+   "validation": "confirmed"
+  },
+  {
+   "repo": "flutter-02",
+   "framework": "flutter",
+   "check": "privacy-manifest-missing",
+   "severity": "blocker",
+   "validation": "confirmed"
+  },
+  {
+   "repo": "flutter-02",
+   "framework": "flutter",
+   "check": "missing-usage-description",
+   "severity": "blocker",
+   "validation": "false_positive"
+  },
+  {
+   "repo": "flutter-02",
+   "framework": "flutter",
+   "check": "missing-usage-description",
+   "severity": "blocker",
+   "validation": "false_positive"
+  },
+  {
+   "repo": "flutter-02",
+   "framework": "flutter",
+   "check": "privacy-manifest-missing",
+   "severity": "blocker",
+   "validation": "confirmed"
+  },
+  {
+   "repo": "flutter-02",
+   "framework": "flutter",
+   "check": "ats-arbitrary-loads",
+   "severity": "warning",
+   "validation": "conditional"
+  },
+  {
+   "repo": "flutter-02",
+   "framework": "flutter",
+   "check": "unused-usage-description",
+   "severity": "warning",
+   "validation": "conditional"
+  },
+  {
+   "repo": "flutter-02",
+   "framework": "flutter",
+   "check": "unused-usage-description",
+   "severity": "warning",
+   "validation": "false_positive"
+  },
+  {
+   "repo": "flutter-02",
+   "framework": "flutter",
+   "check": "unused-usage-description",
+   "severity": "warning",
+   "validation": "false_positive"
+  },
+  {
+   "repo": "flutter-02",
+   "framework": "flutter",
+   "check": "privacy-manifest-missing",
+   "severity": "warning",
+   "validation": "conditional"
+  },
+  {
+   "repo": "flutter-02",
+   "framework": "flutter",
+   "check": "play-restricted-permission",
+   "severity": "warning",
+   "validation": "conditional"
+  },
+  {
+   "repo": "flutter-02",
+   "framework": "flutter",
+   "check": "ats-arbitrary-loads",
+   "severity": "info",
+   "validation": "confirmed"
+  },
+  {
+   "repo": "flutter-03",
+   "framework": "flutter",
+   "check": "play-restricted-permission",
+   "severity": "warning",
+   "validation": "conditional"
+  },
+  {
+   "repo": "flutter-03",
+   "framework": "flutter",
+   "check": "play-restricted-permission",
+   "severity": "warning",
+   "validation": "conditional"
+  },
+  {
+   "repo": "flutter-03",
+   "framework": "flutter",
+   "check": "dev-host-in-shipped-code",
+   "severity": "warning",
+   "validation": "false_positive"
+  },
+  {
+   "repo": "flutter-03",
+   "framework": "flutter",
+   "check": "ipad-orientations",
+   "severity": "info",
+   "validation": "confirmed"
+  },
+  {
+   "repo": "flutter-04",
+   "framework": "flutter",
+   "check": "missing-usage-description",
+   "severity": "blocker",
+   "validation": "conditional"
+  },
+  {
+   "repo": "flutter-04",
+   "framework": "flutter",
+   "check": "privacy-manifest-missing",
+   "severity": "blocker",
+   "validation": "false_positive"
+  },
+  {
+   "repo": "flutter-04",
+   "framework": "flutter",
+   "check": "unused-usage-description",
+   "severity": "warning",
+   "validation": "false_positive"
+  },
+  {
+   "repo": "flutter-04",
+   "framework": "flutter",
+   "check": "unused-usage-description",
+   "severity": "warning",
+   "validation": "false_positive"
+  },
+  {
+   "repo": "flutter-04",
+   "framework": "flutter",
+   "check": "unused-usage-description",
+   "severity": "warning",
+   "validation": "false_positive"
+  },
+  {
+   "repo": "flutter-04",
+   "framework": "flutter",
+   "check": "play-restricted-permission",
+   "severity": "warning",
+   "validation": "conditional"
+  },
+  {
+   "repo": "flutter-04",
+   "framework": "flutter",
+   "check": "play-restricted-permission",
+   "severity": "warning",
+   "validation": "conditional"
+  },
+  {
+   "repo": "flutter-04",
+   "framework": "flutter",
+   "check": "play-restricted-permission",
+   "severity": "warning",
+   "validation": "conditional"
+  },
+  {
+   "repo": "flutter-04",
+   "framework": "flutter",
+   "check": "play-restricted-permission",
+   "severity": "warning",
+   "validation": "conditional"
+  },
+  {
+   "repo": "flutter-05",
+   "framework": "flutter",
+   "check": "android-target-api",
+   "severity": "blocker",
+   "validation": "confirmed"
+  },
+  {
+   "repo": "flutter-05",
+   "framework": "flutter",
+   "check": "ats-arbitrary-loads",
+   "severity": "warning",
+   "validation": "conditional"
+  },
+  {
+   "repo": "flutter-05",
+   "framework": "flutter",
+   "check": "ats-arbitrary-loads",
+   "severity": "warning",
+   "validation": "false_positive"
+  },
+  {
+   "repo": "flutter-05",
+   "framework": "flutter",
+   "check": "privacy-manifest-missing",
+   "severity": "warning",
+   "validation": "conditional"
+  },
+  {
+   "repo": "flutter-05",
+   "framework": "flutter",
+   "check": "play-restricted-permission",
+   "severity": "warning",
+   "validation": "conditional"
+  },
+  {
+   "repo": "flutter-05",
+   "framework": "flutter",
+   "check": "dev-host-in-shipped-code",
+   "severity": "warning",
+   "validation": "false_positive"
+  },
+  {
+   "repo": "flutter-05",
+   "framework": "flutter",
+   "check": "export-compliance-key-missing",
+   "severity": "info",
+   "validation": "confirmed"
+  },
+  {
+   "repo": "ios-01",
+   "framework": "ios-native",
+   "check": "privacy-manifest-missing",
+   "severity": "blocker",
+   "validation": "confirmed"
+  },
+  {
+   "repo": "ios-02",
+   "framework": "ios-native",
+   "check": "missing-usage-description",
+   "severity": "blocker",
+   "validation": "false_positive"
+  },
+  {
+   "repo": "ios-02",
+   "framework": "ios-native",
+   "check": "missing-usage-description",
+   "severity": "blocker",
+   "validation": "false_positive"
+  },
+  {
+   "repo": "ios-02",
+   "framework": "ios-native",
+   "check": "missing-usage-description",
+   "severity": "blocker",
+   "validation": "false_positive"
+  },
+  {
+   "repo": "ios-02",
+   "framework": "ios-native",
+   "check": "missing-usage-description",
+   "severity": "blocker",
+   "validation": "false_positive"
+  },
+  {
+   "repo": "ios-02",
+   "framework": "ios-native",
+   "check": "missing-usage-description",
+   "severity": "blocker",
+   "validation": "false_positive"
+  },
+  {
+   "repo": "ios-02",
+   "framework": "ios-native",
+   "check": "missing-usage-description",
+   "severity": "blocker",
+   "validation": "false_positive"
+  },
+  {
+   "repo": "ios-02",
+   "framework": "ios-native",
+   "check": "export-compliance-key-missing",
+   "severity": "info",
+   "validation": "false_positive"
+  },
+  {
+   "repo": "ios-03",
+   "framework": "ios-native",
+   "check": "privacy-manifest-missing",
+   "severity": "blocker",
+   "validation": "confirmed"
+  },
+  {
+   "repo": "ios-03",
+   "framework": "ios-native",
+   "check": "ats-arbitrary-loads",
+   "severity": "warning",
+   "validation": "conditional"
+  },
+  {
+   "repo": "ios-03",
+   "framework": "ios-native",
+   "check": "ats-arbitrary-loads",
+   "severity": "warning",
+   "validation": "conditional"
+  },
+  {
+   "repo": "ios-03",
+   "framework": "ios-native",
+   "check": "ats-arbitrary-loads",
+   "severity": "warning",
+   "validation": "conditional"
+  },
+  {
+   "repo": "ios-03",
+   "framework": "ios-native",
+   "check": "ats-arbitrary-loads",
+   "severity": "warning",
+   "validation": "conditional"
+  },
+  {
+   "repo": "ios-03",
+   "framework": "ios-native",
+   "check": "ats-arbitrary-loads",
+   "severity": "warning",
+   "validation": "conditional"
+  },
+  {
+   "repo": "ios-03",
+   "framework": "ios-native",
+   "check": "ats-arbitrary-loads",
+   "severity": "warning",
+   "validation": "conditional"
+  },
+  {
+   "repo": "ios-03",
+   "framework": "ios-native",
+   "check": "ats-arbitrary-loads",
+   "severity": "warning",
+   "validation": "conditional"
+  },
+  {
+   "repo": "ios-03",
+   "framework": "ios-native",
+   "check": "ats-arbitrary-loads",
+   "severity": "warning",
+   "validation": "conditional"
+  },
+  {
+   "repo": "ios-03",
+   "framework": "ios-native",
+   "check": "ats-arbitrary-loads",
+   "severity": "warning",
+   "validation": "conditional"
+  },
+  {
+   "repo": "ios-03",
+   "framework": "ios-native",
+   "check": "ats-arbitrary-loads",
+   "severity": "warning",
+   "validation": "conditional"
+  },
+  {
+   "repo": "ios-03",
+   "framework": "ios-native",
+   "check": "unused-usage-description",
+   "severity": "warning",
+   "validation": "conditional"
+  },
+  {
+   "repo": "ios-03",
+   "framework": "ios-native",
+   "check": "unused-usage-description",
+   "severity": "warning",
+   "validation": "conditional"
+  },
+  {
+   "repo": "ios-03",
+   "framework": "ios-native",
+   "check": "dev-host-in-shipped-code",
+   "severity": "warning",
+   "validation": "false_positive"
+  },
+  {
+   "repo": "ios-03",
+   "framework": "ios-native",
+   "check": "signing-material-committed",
+   "severity": "info",
+   "validation": "confirmed"
+  },
+  {
+   "repo": "ios-04",
+   "framework": "ios-native",
+   "check": "missing-usage-description",
+   "severity": "blocker",
+   "validation": "false_positive"
+  },
+  {
+   "repo": "ios-04",
+   "framework": "ios-native",
+   "check": "missing-usage-description",
+   "severity": "blocker",
+   "validation": "false_positive"
+  },
+  {
+   "repo": "ios-04",
+   "framework": "ios-native",
+   "check": "dev-host-in-shipped-code",
+   "severity": "warning",
+   "validation": "false_positive"
+  },
+  {
+   "repo": "ios-04",
+   "framework": "ios-native",
+   "check": "export-compliance-key-missing",
+   "severity": "info",
+   "validation": "false_positive"
+  },
+  {
+   "repo": "ios-05",
+   "framework": "ios-native",
+   "check": "privacy-manifest-missing",
+   "severity": "blocker",
+   "validation": "confirmed"
+  },
+  {
+   "repo": "ios-05",
+   "framework": "ios-native",
+   "check": "unused-usage-description",
+   "severity": "warning",
+   "validation": "false_positive"
+  },
+  {
+   "repo": "ios-05",
+   "framework": "ios-native",
+   "check": "unused-usage-description",
+   "severity": "warning",
+   "validation": "false_positive"
+  },
+  {
+   "repo": "ios-05",
+   "framework": "ios-native",
+   "check": "privacy-manifest-missing",
+   "severity": "warning",
+   "validation": "false_positive"
+  },
+  {
+   "repo": "ios-05",
+   "framework": "ios-native",
+   "check": "privacy-manifest-missing",
+   "severity": "warning",
+   "validation": "false_positive"
+  },
+  {
+   "repo": "ios-05",
+   "framework": "ios-native",
+   "check": "ats-arbitrary-loads",
+   "severity": "warning",
+   "validation": "conditional"
+  },
+  {
+   "repo": "ios-05",
+   "framework": "ios-native",
+   "check": "unused-usage-description",
+   "severity": "warning",
+   "validation": "false_positive"
+  },
+  {
+   "repo": "ios-05",
+   "framework": "ios-native",
+   "check": "unused-usage-description",
+   "severity": "warning",
+   "validation": "false_positive"
+  },
+  {
+   "repo": "ios-05",
+   "framework": "ios-native",
+   "check": "dev-host-in-shipped-code",
+   "severity": "warning",
+   "validation": "false_positive"
+  },
+  {
+   "repo": "ios-05",
+   "framework": "ios-native",
+   "check": "ats-arbitrary-loads",
+   "severity": "warning",
+   "validation": "conditional"
+  },
+  {
+   "repo": "ios-05",
+   "framework": "ios-native",
+   "check": "unused-usage-description",
+   "severity": "warning",
+   "validation": "false_positive"
+  },
+  {
+   "repo": "ios-05",
+   "framework": "ios-native",
+   "check": "unused-usage-description",
+   "severity": "warning",
+   "validation": "false_positive"
+  },
+  {
+   "repo": "ios-05",
+   "framework": "ios-native",
+   "check": "unused-usage-description",
+   "severity": "warning",
+   "validation": "false_positive"
+  },
+  {
+   "repo": "ios-05",
+   "framework": "ios-native",
+   "check": "unused-usage-description",
+   "severity": "warning",
+   "validation": "inconclusive"
+  },
+  {
+   "repo": "ios-05",
+   "framework": "ios-native",
+   "check": "dev-host-in-shipped-code",
+   "severity": "warning",
+   "validation": "false_positive"
+  },
+  {
+   "repo": "ios-05",
+   "framework": "ios-native",
+   "check": "export-compliance-key-missing",
+   "severity": "info",
+   "validation": "false_positive"
+  },
+  {
+   "repo": "ios-05",
+   "framework": "ios-native",
+   "check": "export-compliance-key-missing",
+   "severity": "info",
+   "validation": "false_positive"
+  },
+  {
+   "repo": "android-01",
+   "framework": "android-native",
+   "check": "signing-material-committed",
+   "severity": "warning",
+   "validation": "false_positive"
+  },
+  {
+   "repo": "android-02",
+   "framework": "android-native",
+   "check": "play-restricted-permission",
+   "severity": "warning",
+   "validation": "conditional"
+  },
+  {
+   "repo": "android-03",
+   "framework": "android-native",
+   "check": "play-restricted-permission",
+   "severity": "warning",
+   "validation": "conditional"
+  },
+  {
+   "repo": "android-03",
+   "framework": "android-native",
+   "check": "signing-material-committed",
+   "severity": "warning",
+   "validation": "false_positive"
+  },
+  {
+   "repo": "android-04",
+   "framework": "android-native",
+   "check": "play-restricted-permission",
+   "severity": "warning",
+   "validation": "conditional"
+  },
+  {
+   "repo": "android-04",
+   "framework": "android-native",
+   "check": "play-restricted-permission",
+   "severity": "warning",
+   "validation": "conditional"
+  },
+  {
+   "repo": "android-04",
+   "framework": "android-native",
+   "check": "play-restricted-permission",
+   "severity": "warning",
+   "validation": "conditional"
+  },
+  {
+   "repo": "android-04",
+   "framework": "android-native",
+   "check": "play-restricted-permission",
+   "severity": "warning",
+   "validation": "conditional"
+  },
+  {
+   "repo": "android-05",
+   "framework": "android-native",
+   "check": "android-target-api",
+   "severity": "blocker",
+   "validation": "false_positive"
+  },
+  {
+   "repo": "android-05",
+   "framework": "android-native",
+   "check": "play-restricted-permission",
+   "severity": "warning",
+   "validation": "conditional"
+  },
+  {
+   "repo": "android-05",
+   "framework": "android-native",
+   "check": "play-restricted-permission",
+   "severity": "warning",
+   "validation": "conditional"
+  },
+  {
+   "repo": "android-05",
+   "framework": "android-native",
+   "check": "play-restricted-permission",
+   "severity": "warning",
+   "validation": "conditional"
+  }
+ ],
+ "after_fixes": {
+  "scanner": {
+   "commit": "42e0ac9",
+   "note": "same clones and commits, re-scanned after the false-positive fixes; the fixes were designed on this sample, so this rate is an optimistic in-sample figure"
+  },
+  "totals": {
+   "findings": 123,
+   "confirmed": 19,
+   "conditional": 71,
+   "false_positive": 31,
+   "inconclusive": 2
+  },
+  "removed_by_class": {
+   "confirmed": 0,
+   "conditional": 0,
+   "false_positive": 28,
+   "inconclusive": 0
+  },
+  "removed_by_check": {
+   "default-usage-description": 4,
+   "dev-host-in-shipped-code": 5,
+   "privacy-manifest-expo": 1,
+   "export-compliance-key-missing": 3,
+   "signing-material-committed": 2,
+   "unused-usage-description": 3,
+   "privacy-manifest-missing": 1,
+   "ats-arbitrary-loads": 1,
+   "missing-usage-description": 8
+  },
+  "findings": [
+   {
+    "repo": "expo-02",
+    "check": "privacy-manifest-undeclared-api",
+    "severity": "blocker",
+    "validation": "confirmed",
+    "framework": "expo"
+   },
+   {
+    "repo": "expo-02",
+    "check": "privacy-manifest-undeclared-api",
+    "severity": "blocker",
+    "validation": "confirmed",
+    "framework": "expo"
+   },
+   {
+    "repo": "expo-02",
+    "check": "privacy-manifest-undeclared-api",
+    "severity": "blocker",
+    "validation": "confirmed",
+    "framework": "expo"
+   },
+   {
+    "repo": "expo-02",
+    "check": "ats-arbitrary-loads",
+    "severity": "warning",
+    "validation": "conditional",
+    "framework": "expo"
+   },
+   {
+    "repo": "expo-02",
+    "check": "ats-arbitrary-loads",
+    "severity": "warning",
+    "validation": "conditional",
+    "framework": "expo"
+   },
+   {
+    "repo": "expo-02",
+    "check": "play-restricted-permission",
+    "severity": "warning",
+    "validation": "conditional",
+    "framework": "expo"
+   },
+   {
+    "repo": "expo-02",
+    "check": "dev-host-in-shipped-code",
+    "severity": "warning",
+    "validation": "false_positive",
+    "framework": "expo"
+   },
+   {
+    "repo": "expo-04",
+    "check": "dev-host-in-shipped-code",
+    "severity": "warning",
+    "validation": "false_positive",
+    "framework": "expo"
+   },
+   {
+    "repo": "expo-05",
+    "check": "ats-arbitrary-loads",
+    "severity": "warning",
+    "validation": "conditional",
+    "framework": "expo"
+   },
+   {
+    "repo": "expo-05",
+    "check": "play-restricted-permission",
+    "severity": "warning",
+    "validation": "conditional",
+    "framework": "expo"
+   },
+   {
+    "repo": "rn-01",
+    "check": "dev-host-in-shipped-code",
+    "severity": "warning",
+    "validation": "inconclusive",
+    "framework": "react-native"
+   },
+   {
+    "repo": "rn-01",
+    "check": "tracking-sdk-without-att",
+    "severity": "info",
+    "validation": "conditional",
+    "framework": "react-native"
+   },
+   {
+    "repo": "rn-02",
+    "check": "unused-usage-description",
+    "severity": "warning",
+    "validation": "conditional",
+    "framework": "react-native"
+   },
+   {
+    "repo": "rn-02",
+    "check": "unused-usage-description",
+    "severity": "warning",
+    "validation": "conditional",
+    "framework": "react-native"
+   },
+   {
+    "repo": "rn-02",
+    "check": "unused-usage-description",
+    "severity": "warning",
+    "validation": "conditional",
+    "framework": "react-native"
+   },
+   {
+    "repo": "rn-02",
+    "check": "subscription-terms-missing",
+    "severity": "warning",
+    "validation": "conditional",
+    "framework": "react-native"
+   },
+   {
+    "repo": "rn-02",
+    "check": "export-compliance-key-missing",
+    "severity": "info",
+    "validation": "confirmed",
+    "framework": "react-native"
+   },
+   {
+    "repo": "rn-03",
+    "check": "android-target-api",
+    "severity": "blocker",
+    "validation": "conditional",
+    "framework": "react-native"
+   },
+   {
+    "repo": "rn-03",
+    "check": "android-exported-missing",
+    "severity": "blocker",
+    "validation": "conditional",
+    "framework": "react-native"
+   },
+   {
+    "repo": "rn-03",
+    "check": "play-restricted-permission",
+    "severity": "warning",
+    "validation": "conditional",
+    "framework": "react-native"
+   },
+   {
+    "repo": "rn-03",
+    "check": "third-party-login-without-alternative",
+    "severity": "warning",
+    "validation": "false_positive",
+    "framework": "react-native"
+   },
+   {
+    "repo": "rn-04",
+    "check": "ats-arbitrary-loads",
+    "severity": "warning",
+    "validation": "conditional",
+    "framework": "react-native"
+   },
+   {
+    "repo": "rn-04",
+    "check": "dev-host-in-shipped-code",
+    "severity": "warning",
+    "validation": "false_positive",
+    "framework": "react-native"
+   },
+   {
+    "repo": "rn-05",
+    "check": "ats-arbitrary-loads",
+    "severity": "warning",
+    "validation": "conditional",
+    "framework": "react-native"
+   },
+   {
+    "repo": "rn-05",
+    "check": "ats-arbitrary-loads",
+    "severity": "warning",
+    "validation": "conditional",
+    "framework": "react-native"
+   },
+   {
+    "repo": "rn-05",
+    "check": "unused-usage-description",
+    "severity": "warning",
+    "validation": "false_positive",
+    "framework": "react-native"
+   },
+   {
+    "repo": "rn-05",
+    "check": "unused-usage-description",
+    "severity": "warning",
+    "validation": "false_positive",
+    "framework": "react-native"
+   },
+   {
+    "repo": "rn-05",
+    "check": "unused-usage-description",
+    "severity": "warning",
+    "validation": "conditional",
+    "framework": "react-native"
+   },
+   {
+    "repo": "rn-05",
+    "check": "unused-usage-description",
+    "severity": "warning",
+    "validation": "conditional",
+    "framework": "react-native"
+   },
+   {
+    "repo": "rn-05",
+    "check": "play-restricted-permission",
+    "severity": "warning",
+    "validation": "conditional",
+    "framework": "react-native"
+   },
+   {
+    "repo": "cap-01",
+    "check": "ats-arbitrary-loads",
+    "severity": "warning",
+    "validation": "conditional",
+    "framework": "capacitor-cordova"
+   },
+   {
+    "repo": "cap-02",
+    "check": "unused-usage-description",
+    "severity": "warning",
+    "validation": "false_positive",
+    "framework": "capacitor-cordova"
+   },
+   {
+    "repo": "cap-02",
+    "check": "unused-usage-description",
+    "severity": "warning",
+    "validation": "false_positive",
+    "framework": "capacitor-cordova"
+   },
+   {
+    "repo": "cap-02",
+    "check": "privacy-manifest-missing",
+    "severity": "warning",
+    "validation": "conditional",
+    "framework": "capacitor-cordova"
+   },
+   {
+    "repo": "cap-03",
+    "check": "privacy-manifest-missing",
+    "severity": "blocker",
+    "validation": "confirmed",
+    "framework": "capacitor-cordova"
+   },
+   {
+    "repo": "cap-04",
+    "check": "ats-arbitrary-loads",
+    "severity": "warning",
+    "validation": "conditional",
+    "framework": "capacitor-cordova"
+   },
+   {
+    "repo": "cap-04",
+    "check": "play-restricted-permission",
+    "severity": "warning",
+    "validation": "conditional",
+    "framework": "capacitor-cordova"
+   },
+   {
+    "repo": "cap-04",
+    "check": "ipad-orientations",
+    "severity": "info",
+    "validation": "confirmed",
+    "framework": "capacitor-cordova"
+   },
+   {
+    "repo": "cap-05",
+    "check": "privacy-manifest-missing",
+    "severity": "blocker",
+    "validation": "confirmed",
+    "framework": "capacitor-cordova"
+   },
+   {
+    "repo": "cap-05",
+    "check": "remote-content-loader",
+    "severity": "warning",
+    "validation": "conditional",
+    "framework": "capacitor-cordova"
+   },
+   {
+    "repo": "cap-05",
+    "check": "ats-arbitrary-loads",
+    "severity": "warning",
+    "validation": "conditional",
+    "framework": "capacitor-cordova"
+   },
+   {
+    "repo": "cap-05",
+    "check": "play-restricted-permission",
+    "severity": "warning",
+    "validation": "conditional",
+    "framework": "capacitor-cordova"
+   },
+   {
+    "repo": "cap-05",
+    "check": "play-restricted-permission",
+    "severity": "warning",
+    "validation": "conditional",
+    "framework": "capacitor-cordova"
+   },
+   {
+    "repo": "flutter-01",
+    "check": "unused-usage-description",
+    "severity": "warning",
+    "validation": "conditional",
+    "framework": "flutter"
+   },
+   {
+    "repo": "flutter-01",
+    "check": "privacy-manifest-missing",
+    "severity": "warning",
+    "validation": "conditional",
+    "framework": "flutter"
+   },
+   {
+    "repo": "flutter-01",
+    "check": "signing-material-committed",
+    "severity": "warning",
+    "validation": "conditional",
+    "framework": "flutter"
+   },
+   {
+    "repo": "flutter-02",
+    "check": "privacy-manifest-missing",
+    "severity": "blocker",
+    "validation": "confirmed",
+    "framework": "flutter"
+   },
+   {
+    "repo": "flutter-02",
+    "check": "privacy-manifest-missing",
+    "severity": "blocker",
+    "validation": "confirmed",
+    "framework": "flutter"
+   },
+   {
+    "repo": "flutter-02",
+    "check": "privacy-manifest-missing",
+    "severity": "blocker",
+    "validation": "confirmed",
+    "framework": "flutter"
+   },
+   {
+    "repo": "flutter-02",
+    "check": "missing-usage-description",
+    "severity": "blocker",
+    "validation": "false_positive",
+    "framework": "flutter"
+   },
+   {
+    "repo": "flutter-02",
+    "check": "missing-usage-description",
+    "severity": "blocker",
+    "validation": "false_positive",
+    "framework": "flutter"
+   },
+   {
+    "repo": "flutter-02",
+    "check": "privacy-manifest-missing",
+    "severity": "blocker",
+    "validation": "confirmed",
+    "framework": "flutter"
+   },
+   {
+    "repo": "flutter-02",
+    "check": "ats-arbitrary-loads",
+    "severity": "warning",
+    "validation": "conditional",
+    "framework": "flutter"
+   },
+   {
+    "repo": "flutter-02",
+    "check": "unused-usage-description",
+    "severity": "warning",
+    "validation": "conditional",
+    "framework": "flutter"
+   },
+   {
+    "repo": "flutter-02",
+    "check": "unused-usage-description",
+    "severity": "warning",
+    "validation": "false_positive",
+    "framework": "flutter"
+   },
+   {
+    "repo": "flutter-02",
+    "check": "privacy-manifest-missing",
+    "severity": "warning",
+    "validation": "conditional",
+    "framework": "flutter"
+   },
+   {
+    "repo": "flutter-02",
+    "check": "play-restricted-permission",
+    "severity": "warning",
+    "validation": "conditional",
+    "framework": "flutter"
+   },
+   {
+    "repo": "flutter-02",
+    "check": "ats-arbitrary-loads",
+    "severity": "info",
+    "validation": "confirmed",
+    "framework": "flutter"
+   },
+   {
+    "repo": "flutter-03",
+    "check": "play-restricted-permission",
+    "severity": "warning",
+    "validation": "conditional",
+    "framework": "flutter"
+   },
+   {
+    "repo": "flutter-03",
+    "check": "play-restricted-permission",
+    "severity": "warning",
+    "validation": "conditional",
+    "framework": "flutter"
+   },
+   {
+    "repo": "flutter-03",
+    "check": "dev-host-in-shipped-code",
+    "severity": "warning",
+    "validation": "false_positive",
+    "framework": "flutter"
+   },
+   {
+    "repo": "flutter-03",
+    "check": "ipad-orientations",
+    "severity": "info",
+    "validation": "confirmed",
+    "framework": "flutter"
+   },
+   {
+    "repo": "flutter-04",
+    "check": "missing-usage-description",
+    "severity": "blocker",
+    "validation": "conditional",
+    "framework": "flutter"
+   },
+   {
+    "repo": "flutter-04",
+    "check": "unused-usage-description",
+    "severity": "warning",
+    "validation": "false_positive",
+    "framework": "flutter"
+   },
+   {
+    "repo": "flutter-04",
+    "check": "unused-usage-description",
+    "severity": "warning",
+    "validation": "false_positive",
+    "framework": "flutter"
+   },
+   {
+    "repo": "flutter-04",
+    "check": "privacy-manifest-missing",
+    "severity": "warning",
+    "validation": "conditional",
+    "framework": "flutter"
+   },
+   {
+    "repo": "flutter-04",
+    "check": "play-restricted-permission",
+    "severity": "warning",
+    "validation": "conditional",
+    "framework": "flutter"
+   },
+   {
+    "repo": "flutter-04",
+    "check": "play-restricted-permission",
+    "severity": "warning",
+    "validation": "conditional",
+    "framework": "flutter"
+   },
+   {
+    "repo": "flutter-04",
+    "check": "play-restricted-permission",
+    "severity": "warning",
+    "validation": "conditional",
+    "framework": "flutter"
+   },
+   {
+    "repo": "flutter-04",
+    "check": "play-restricted-permission",
+    "severity": "warning",
+    "validation": "conditional",
+    "framework": "flutter"
+   },
+   {
+    "repo": "flutter-05",
+    "check": "android-target-api",
+    "severity": "blocker",
+    "validation": "confirmed",
+    "framework": "flutter"
+   },
+   {
+    "repo": "flutter-05",
+    "check": "ats-arbitrary-loads",
+    "severity": "warning",
+    "validation": "conditional",
+    "framework": "flutter"
+   },
+   {
+    "repo": "flutter-05",
+    "check": "privacy-manifest-missing",
+    "severity": "warning",
+    "validation": "conditional",
+    "framework": "flutter"
+   },
+   {
+    "repo": "flutter-05",
+    "check": "play-restricted-permission",
+    "severity": "warning",
+    "validation": "conditional",
+    "framework": "flutter"
+   },
+   {
+    "repo": "flutter-05",
+    "check": "dev-host-in-shipped-code",
+    "severity": "warning",
+    "validation": "false_positive",
+    "framework": "flutter"
+   },
+   {
+    "repo": "flutter-05",
+    "check": "export-compliance-key-missing",
+    "severity": "info",
+    "validation": "confirmed",
+    "framework": "flutter"
+   },
+   {
+    "repo": "ios-01",
+    "check": "privacy-manifest-missing",
+    "severity": "blocker",
+    "validation": "confirmed",
+    "framework": "ios-native"
+   },
+   {
+    "repo": "ios-03",
+    "check": "privacy-manifest-missing",
+    "severity": "blocker",
+    "validation": "confirmed",
+    "framework": "ios-native"
+   },
+   {
+    "repo": "ios-03",
+    "check": "ats-arbitrary-loads",
+    "severity": "warning",
+    "validation": "conditional",
+    "framework": "ios-native"
+   },
+   {
+    "repo": "ios-03",
+    "check": "ats-arbitrary-loads",
+    "severity": "warning",
+    "validation": "conditional",
+    "framework": "ios-native"
+   },
+   {
+    "repo": "ios-03",
+    "check": "ats-arbitrary-loads",
+    "severity": "warning",
+    "validation": "conditional",
+    "framework": "ios-native"
+   },
+   {
+    "repo": "ios-03",
+    "check": "ats-arbitrary-loads",
+    "severity": "warning",
+    "validation": "conditional",
+    "framework": "ios-native"
+   },
+   {
+    "repo": "ios-03",
+    "check": "ats-arbitrary-loads",
+    "severity": "warning",
+    "validation": "conditional",
+    "framework": "ios-native"
+   },
+   {
+    "repo": "ios-03",
+    "check": "ats-arbitrary-loads",
+    "severity": "warning",
+    "validation": "conditional",
+    "framework": "ios-native"
+   },
+   {
+    "repo": "ios-03",
+    "check": "ats-arbitrary-loads",
+    "severity": "warning",
+    "validation": "conditional",
+    "framework": "ios-native"
+   },
+   {
+    "repo": "ios-03",
+    "check": "ats-arbitrary-loads",
+    "severity": "warning",
+    "validation": "conditional",
+    "framework": "ios-native"
+   },
+   {
+    "repo": "ios-03",
+    "check": "ats-arbitrary-loads",
+    "severity": "warning",
+    "validation": "conditional",
+    "framework": "ios-native"
+   },
+   {
+    "repo": "ios-03",
+    "check": "ats-arbitrary-loads",
+    "severity": "warning",
+    "validation": "conditional",
+    "framework": "ios-native"
+   },
+   {
+    "repo": "ios-03",
+    "check": "unused-usage-description",
+    "severity": "warning",
+    "validation": "conditional",
+    "framework": "ios-native"
+   },
+   {
+    "repo": "ios-03",
+    "check": "unused-usage-description",
+    "severity": "warning",
+    "validation": "conditional",
+    "framework": "ios-native"
+   },
+   {
+    "repo": "ios-03",
+    "check": "signing-material-committed",
+    "severity": "info",
+    "validation": "confirmed",
+    "framework": "ios-native"
+   },
+   {
+    "repo": "ios-04",
+    "check": "unused-usage-description",
+    "severity": "warning",
+    "validation": "false_positive",
+    "framework": "ios-native"
+   },
+   {
+    "repo": "ios-04",
+    "check": "unused-usage-description",
+    "severity": "warning",
+    "validation": "conditional",
+    "framework": "ios-native"
+   },
+   {
+    "repo": "ios-04",
+    "check": "unused-usage-description",
+    "severity": "warning",
+    "validation": "conditional",
+    "framework": "ios-native"
+   },
+   {
+    "repo": "ios-04",
+    "check": "unused-usage-description",
+    "severity": "warning",
+    "validation": "conditional",
+    "framework": "ios-native"
+   },
+   {
+    "repo": "ios-05",
+    "check": "privacy-manifest-missing",
+    "severity": "blocker",
+    "validation": "confirmed",
+    "framework": "ios-native"
+   },
+   {
+    "repo": "ios-05",
+    "check": "unused-usage-description",
+    "severity": "warning",
+    "validation": "false_positive",
+    "framework": "ios-native"
+   },
+   {
+    "repo": "ios-05",
+    "check": "unused-usage-description",
+    "severity": "warning",
+    "validation": "false_positive",
+    "framework": "ios-native"
+   },
+   {
+    "repo": "ios-05",
+    "check": "privacy-manifest-missing",
+    "severity": "warning",
+    "validation": "false_positive",
+    "framework": "ios-native"
+   },
+   {
+    "repo": "ios-05",
+    "check": "privacy-manifest-missing",
+    "severity": "warning",
+    "validation": "false_positive",
+    "framework": "ios-native"
+   },
+   {
+    "repo": "ios-05",
+    "check": "ats-arbitrary-loads",
+    "severity": "warning",
+    "validation": "conditional",
+    "framework": "ios-native"
+   },
+   {
+    "repo": "ios-05",
+    "check": "unused-usage-description",
+    "severity": "warning",
+    "validation": "false_positive",
+    "framework": "ios-native"
+   },
+   {
+    "repo": "ios-05",
+    "check": "unused-usage-description",
+    "severity": "warning",
+    "validation": "false_positive",
+    "framework": "ios-native"
+   },
+   {
+    "repo": "ios-05",
+    "check": "dev-host-in-shipped-code",
+    "severity": "warning",
+    "validation": "false_positive",
+    "framework": "ios-native"
+   },
+   {
+    "repo": "ios-05",
+    "check": "ats-arbitrary-loads",
+    "severity": "warning",
+    "validation": "conditional",
+    "framework": "ios-native"
+   },
+   {
+    "repo": "ios-05",
+    "check": "unused-usage-description",
+    "severity": "warning",
+    "validation": "false_positive",
+    "framework": "ios-native"
+   },
+   {
+    "repo": "ios-05",
+    "check": "unused-usage-description",
+    "severity": "warning",
+    "validation": "false_positive",
+    "framework": "ios-native"
+   },
+   {
+    "repo": "ios-05",
+    "check": "unused-usage-description",
+    "severity": "warning",
+    "validation": "false_positive",
+    "framework": "ios-native"
+   },
+   {
+    "repo": "ios-05",
+    "check": "unused-usage-description",
+    "severity": "warning",
+    "validation": "inconclusive",
+    "framework": "ios-native"
+   },
+   {
+    "repo": "ios-05",
+    "check": "dev-host-in-shipped-code",
+    "severity": "warning",
+    "validation": "false_positive",
+    "framework": "ios-native"
+   },
+   {
+    "repo": "ios-05",
+    "check": "export-compliance-key-missing",
+    "severity": "info",
+    "validation": "false_positive",
+    "framework": "ios-native"
+   },
+   {
+    "repo": "ios-05",
+    "check": "export-compliance-key-missing",
+    "severity": "info",
+    "validation": "false_positive",
+    "framework": "ios-native"
+   },
+   {
+    "repo": "android-01",
+    "check": "signing-material-committed",
+    "severity": "warning",
+    "validation": "false_positive",
+    "framework": "android-native"
+   },
+   {
+    "repo": "android-02",
+    "check": "play-restricted-permission",
+    "severity": "warning",
+    "validation": "conditional",
+    "framework": "android-native"
+   },
+   {
+    "repo": "android-03",
+    "check": "play-restricted-permission",
+    "severity": "warning",
+    "validation": "conditional",
+    "framework": "android-native"
+   },
+   {
+    "repo": "android-04",
+    "check": "play-restricted-permission",
+    "severity": "warning",
+    "validation": "conditional",
+    "framework": "android-native"
+   },
+   {
+    "repo": "android-04",
+    "check": "play-restricted-permission",
+    "severity": "warning",
+    "validation": "conditional",
+    "framework": "android-native"
+   },
+   {
+    "repo": "android-04",
+    "check": "play-restricted-permission",
+    "severity": "warning",
+    "validation": "conditional",
+    "framework": "android-native"
+   },
+   {
+    "repo": "android-04",
+    "check": "play-restricted-permission",
+    "severity": "warning",
+    "validation": "conditional",
+    "framework": "android-native"
+   },
+   {
+    "repo": "android-05",
+    "check": "android-target-api",
+    "severity": "blocker",
+    "validation": "false_positive",
+    "framework": "android-native"
+   },
+   {
+    "repo": "android-05",
+    "check": "play-restricted-permission",
+    "severity": "warning",
+    "validation": "conditional",
+    "framework": "android-native"
+   },
+   {
+    "repo": "android-05",
+    "check": "play-restricted-permission",
+    "severity": "warning",
+    "validation": "conditional",
+    "framework": "android-native"
+   },
+   {
+    "repo": "android-05",
+    "check": "play-restricted-permission",
+    "severity": "warning",
+    "validation": "conditional",
+    "framework": "android-native"
+   }
+  ]
+ }
+}
