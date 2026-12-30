@@ -296,6 +296,37 @@ export function stripJsComments(text) {
   return out;
 }
 
+/** The argument text of the call whose `(` is at `open`, or null when it does not close. */
+function callArgsAt(text, open) {
+  let depth = 0;
+  let q = null;
+  for (let i = open; i < text.length; i++) {
+    const c = text[i];
+    if (q) { if (c === '\\') i++; else if (c === q) q = null; continue; }
+    if (c === '"' || c === "'" || c === '`') q = c;
+    else if (c === '(') depth++;
+    else if (c === ')' && --depth === 0) return text.slice(open + 1, i);
+  }
+  return null;
+}
+
+// Flutter `camera`: a CameraController records sound (and needs NSMicrophoneUsageDescription)
+// unless it is built with `enableAudio: false` (the default is true). True only when the Dart
+// code constructs at least one controller and every construction passes enableAudio: false.
+export function cameraAudioOff(sources) {
+  let seen = 0;
+  for (const s of sources) {
+    if (!s.file.endsWith('.dart') || !/\bCameraController\b/.test(s.text)) continue;
+    const t = stripJsComments(s.text);
+    for (const m of t.matchAll(/\bCameraController\s*\(/g)) {
+      const args = callArgsAt(t, m.index + m[0].length - 1);
+      if (args == null || !/\benableAudio\s*:\s*false\b/.test(args)) return false;
+      seen++;
+    }
+  }
+  return seen > 0;
+}
+
 function balancedObjectAt(text, open) {
   let depth = 0;
   let q = null;
@@ -556,6 +587,25 @@ const IPAD_ORIENTATIONS = ['UIInterfaceOrientationPortrait', 'UIInterfaceOrienta
 // (expo-auth-session, react-native-app-auth, Firebase Auth) are not listed.
 const SIWA_DEPS = ['expo-apple-authentication', '@invertase/react-native-apple-authentication', 'react-native-apple-authentication', '@capacitor-community/apple-sign-in', 'sign_in_with_apple', 'the_apple_sign_in'];
 const SOCIAL_LOGIN_DEPS = ['@react-native-google-signin/google-signin', 'google_sign_in', 'flutter_facebook_auth', '@codetrix-studio/capacitor-google-auth'];
+// Google Sign-In used only to authorise Google API calls (Drive backup, Calendar sync) is not
+// a login to the app. The signal, read from the code as text: it asks for a Google API scope
+// beyond identity (openid, email, profile, userinfo.*), and nothing hands the Google identity
+// to an account system (an ID token or server auth code, a Firebase/Supabase credential, or a
+// prebuilt Google sign-in UI). Signing a user in to the app's own account needs that hand-off.
+const GOOGLE_SIGNIN_DEPS = ['google_sign_in', '@react-native-google-signin/google-signin'];
+const GOOGLE_API_SCOPE = /['"`]https:\/\/www\.googleapis\.com\/auth\/(?!userinfo\.|plus\.me\b|plus\.login\b)[\w.\/-]+['"`]|\b(Drive|Calendar|Sheets|Gmail|YouTube|PeopleService|Tasks|Docs)Api\.\w*[Ss]cope\b/;
+const GOOGLE_IDENTITY_HANDOFF = /\bidToken\b|\bserverAuthCode\b|\bGoogleAuthProvider\b|\bsignInWithCredential\b|\bsignInWithIdToken\b|\bwebClientId\b|\bserverClientId\b|\bGoogleSigninButton\b|\bGoogleProvider\b/;
+const GOOGLE_LOGIN_UI_DEPS = ['firebase_ui_oauth_google', 'flutterfire_ui', 'firebase_ui_auth'];
+export function googleApiAccessOnly(sources, deps) {
+  if (GOOGLE_LOGIN_UI_DEPS.some((d) => deps.has(d))) return false;
+  let scope = false;
+  for (const s of sources) {
+    const t = stripJsComments(s.text);
+    if (GOOGLE_IDENTITY_HANDOFF.test(t)) return false;
+    if (GOOGLE_API_SCOPE.test(t)) scope = true;
+  }
+  return scope;
+}
 const TRACKING_SDKS = ['react-native-google-mobile-ads', 'google_mobile_ads', 'react-native-fbsdk-next', 'facebook_app_events', 'react-native-appsflyer', 'appsflyer_sdk', 'react-native-adjust'];
 const PAYMENT_SDKS = ['@stripe/stripe-react-native', 'flutter_stripe', '@capacitor-community/stripe', 'react-native-razorpay', 'razorpay_flutter', 'react-native-paypal', 'react-native-braintree'];
 // Account creation and deletion in app code (Firebase, Supabase, Amplify, Clerk, native).
@@ -680,7 +730,7 @@ const isCapacitorConfigCopy = (f) => /(^|\/)(ios\/App\/App|android\/app\/src\/ma
 const depsOf = (pkg, dev = true) => ({ ...(pkg && pkg.dependencies), ...(pkg && pkg.optionalDependencies), ...(dev && pkg && pkg.devDependencies) });
 
 /** Folders (relative, '' = the root itself) that hold a mobile app project. */
-export function discoverApps(root, files, dirs) {
+export function discoverApps(root, files, dirs, { keepNested = false } = {}) {
   const fileSet = new Set(files);
   const candidates = new Set();
   const parent = (rel) => (rel.includes('/') ? rel.slice(0, rel.lastIndexOf('/')) : '');
@@ -715,16 +765,43 @@ export function discoverApps(root, files, dirs) {
     if (/SDKROOT = macosx;/.test(pbx) && !/SDKROOT = (iphoneos|"?iphoneos)/.test(pbx)) continue;
     candidates.add(parent(x));
   }
-  // An app's own ios/ and android/ folders are part of it, not separate apps.
+  return keepNested ? [...candidates].sort() : outermost([...candidates]);
+}
+
+// An app's own ios/ and android/ folders are part of it, not separate apps.
+function outermost(candidates) {
   const sorted = [...candidates].sort((a, b) => a.length - b.length);
   const apps = [];
   for (const c of sorted) if (!apps.some((a) => a === '' || c === a || c.startsWith(`${a}/`))) apps.push(c);
   return apps.sort();
 }
 
+// Sample and demo apps: a folder named sample(s)/demo(s)/example(s), or a name such as
+// SampleBrowser, DemoApp, demo-app, CameraExample, plugin-demo. (example/ and examples/ are never
+// walked at all.)
+const SAMPLE_CAMEL = /^(Example|Sample|Demo)s?(?=[A-Z0-9_-])|[a-z0-9](Example|Sample|Demo)s?(App)?$/;
+const isSampleSegment = (s) => /^(examples?|samples?|demos?)([-_]|$)/i.test(s) || SAMPLE_CAMEL.test(s) || /[-_](example|sample|demo)s?([-_]app)?$/i.test(s);
+export const isSampleApp = (rel) => !!rel && rel.split('/').some(isSampleSegment);
+
+/**
+ * Which discovered apps to check. Sample and demo apps are skipped when a real app is
+ * found next to them (they are not what ships); when they are all there is, the repository
+ * is a sample collection and they are checked.
+ */
+export function selectApps(root, files, dirs) {
+  const all = discoverApps(root, files, dirs, { keepNested: true });
+  const real = all.filter((a) => !isSampleApp(a));
+  if (!real.length) return { apps: outermost(all), skipped: [] };
+  const apps = outermost(real);
+  const skipped = outermost(all.filter(isSampleApp));
+  return { apps, skipped };
+}
+
 /** The files of one app, relative to it, without nested workspaces that are not part of it. */
-function appView(tree, app, root) {
+function appView(tree, app, root, skipped = []) {
   const pre = app ? `${app}/` : '';
+  // A skipped sample app inside this app's folder is not part of it.
+  const samples = skipped.filter((s) => !app || s.startsWith(pre)).map((s) => `${app ? s.slice(pre.length) : s}/`);
   const files = app ? tree.files.filter((f) => f.startsWith(pre)).map((f) => f.slice(pre.length)) : tree.files.slice();
   const dirs = app ? tree.dirs.filter((f) => f.startsWith(pre)).map((f) => f.slice(pre.length)) : tree.dirs.slice();
   // A nested package (its own package.json, outside ios/ and android/) is a
@@ -738,7 +815,7 @@ function appView(tree, app, root) {
     if (fileSet.has(`${d}/expo-module.config.json`) || files.some((x) => x.startsWith(`${d}/ios/`) || x.startsWith(`${d}/android/`))) continue;
     foreign.push(`${d}/`);
   }
-  const keep = (f) => !foreign.some((d) => f.startsWith(d));
+  const keep = (f) => !foreign.some((d) => f.startsWith(d)) && !samples.some((d) => f.startsWith(d));
   return { files: files.filter(keep), dirs: dirs.filter(keep), excluded: foreign.map((d) => d.slice(0, -1)) };
 }
 
@@ -758,12 +835,12 @@ export function runPrecheck(dir, { now = new Date(), medium = 'cli' } = {}) {
     const j = readJson(root, f);
     if (j && typeof j.name === 'string') workspaces.set(j.name, j);
   }
-  const apps = discoverApps(root, tree.files, tree.dirs);
+  const { apps, skipped } = selectApps(root, tree.files, tree.dirs);
   const multi = apps.length > 1 || (apps.length === 1 && apps[0] !== '');
   const notes = [];
   const results = [];
   for (const app of apps.length ? apps : ['']) {
-    const view = appView(tree, app, root);
+    const view = appView(tree, app, root, skipped);
     const appRoot = app ? join(root, app) : root;
     const isTracked = git
       ? (rel) => git.tracked.has(relative(git.top, join(realRoot, app, rel)).split(sep).join('/'))
@@ -777,6 +854,7 @@ export function runPrecheck(dir, { now = new Date(), medium = 'cli' } = {}) {
     results.push({ path: app || '.', ...r });
   }
   if (multi && apps.length > 1) notes.push(`Found ${apps.length} mobile apps; each was checked on its own.`);
+  if (skipped.length) notes.push(`Skipped ${skipped.length === 1 ? 'a sample or demo app' : `${skipped.length} sample or demo apps`} (${skipped.join(', ')}): not the app that ships. Point the check at ${skipped.length === 1 ? 'that folder' : 'one of them'} to check it.`);
   if (tree.truncated) notes.push(`Stopped after ${MAX_ENTRIES} files; point the check at the app folder for a complete result.`);
   const findings = results.flatMap((r) => r.findings);
   for (const r of results) for (const n of r.notes) notes.push(multi ? `${r.path}: ${n}` : n);
@@ -1076,7 +1154,10 @@ function checkApp(root, view, { now, isTracked, workspaces }) {
     if (r.kind === 'capacitor' && !isCapacitor) continue;
     if (r.kind === 'flutter' && !isFlutter) continue;
     if (r.kind === 'expo' && !(isExpo || isReactNative)) continue;
-    for (const key of r.keys) need(key, { dep: r.dep, kind: r.kind });
+    for (const key of r.keys) {
+      if (r.dep === 'camera' && key === 'NSMicrophoneUsageDescription' && cameraAudioOff(sources)) continue;
+      need(key, { dep: r.dep, kind: r.kind });
+    }
   }
   if (hasNativeIos) {
     for (const [key, re] of Object.entries(NATIVE_PURPOSE_EVIDENCE)) {
@@ -1411,7 +1492,7 @@ function checkApp(root, view, { now, isTracked, workspaces }) {
     || !!(expo && expo.ios && (expo.ios.usesAppleSignIn === true || (expo.ios.entitlements && 'com.apple.developer.applesignin' in expo.ios.entitlements)))
     || !!sourceMatches(/\bASAuthorizationAppleIDProvider\b|\bSignInWithAppleButton\b|\bsignInWithApple\b|\bAppleAuthProvider\b|OAuthProvider\(\s*['"]apple\.com['"]/);
   if (ios && !appleSignIn) {
-    const social = SOCIAL_LOGIN_DEPS.filter((d) => runtimeDeps.has(d));
+    const social = SOCIAL_LOGIN_DEPS.filter((d) => runtimeDeps.has(d) && !(GOOGLE_SIGNIN_DEPS.includes(d) && googleApiAccessOnly(jsSources, runtimeDeps)));
     if (runtimeDeps.has('react-native-fbsdk-next')) {
       const hit = jsSources.find((x) => /\bLoginManager\b|\bLoginButton\b/.test(x.text) && /react-native-fbsdk-next/.test(x.text));
       if (hit) social.push(`react-native-fbsdk-next (Facebook Login in ${hit.file})`);

@@ -8,7 +8,7 @@ import { join, dirname } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import {
   runPrecheck, parsePlist, capacitorServerUrl, stripJsComments, handleMcpMessage, formatReport, formatMarkdown, PLAY_TARGET_API,
-  utmMedium, moreInfo, closingLine, parseArgs, exitCodeFor, expoSdkMajor, VERSION, discoverApps, parseGitIndex, STAR_LINE,
+  utmMedium, moreInfo, closingLine, parseArgs, exitCodeFor, expoSdkMajor, VERSION, discoverApps, parseGitIndex, STAR_LINE, isSampleApp, cameraAudioOff,
 } from '../scripts/precheck.mjs';
 
 const here = dirname(fileURLToPath(import.meta.url));
@@ -1045,4 +1045,82 @@ test('study miss: NSAllowsArbitraryLoads set in app.config.ts is reported', () =
     assert.equal(f.length, 1);
     assert.equal(f[0].file, 'app.json');
   } finally { rmSync(both, { recursive: true, force: true }); }
+});
+
+// --- v1.8.4: false positives left over from the study ----------------------------------
+
+const flutterApp = (deps, plistBody, extra = {}) => ({
+  'pubspec.yaml': `name: app\ndependencies:\n  flutter:\n    sdk: flutter\n${deps}flutter:\n  uses-material-design: true\n`,
+  'lib/main.dart': 'void main() {}\n',
+  'ios/Runner.xcodeproj/project.pbxproj': '//',
+  'ios/Runner/Info.plist': plist(`<key>ITSAppUsesNonExemptEncryption</key><false/>${plistBody}`),
+  'ios/Runner/PrivacyInfo.xcprivacy': plist('<key>NSPrivacyAccessedAPITypes</key><array/>'),
+  ...extra,
+});
+const under = (pre, tree) => Object.fromEntries(Object.entries(tree).map(([k, v]) => [`${pre}/${k}`, v]));
+
+test('study FP: sample and demo apps next to a real app are skipped, with a note', () => {
+  // A Flutter app plus a demo and a SampleBrowser that would each report a blocker.
+  const bad = flutterApp('  local_auth: ^3.0.0\n', '');
+  const real = flutterApp('', '');
+  const mixed = project({ ...under('app', real), ...under('demo', bad), ...under('SampleBrowser', bad), ...under('packages/kit/kit-demo', bad) });
+  // The real app at the root, with a demo app inside it.
+  const nested = project({ ...real, ...under('demo', bad) });
+  // Nothing but samples: the repository is a sample collection, so they are checked.
+  const onlySamples = project({ ...under('samples/face-id', bad), ...under('samples/plain', real) });
+  try {
+    const r = runPrecheck(mixed, { now: AFTER_DUE });
+    assert.deepEqual(r.apps.map((a) => a.path), ['app']);
+    assert.deepEqual(ids(r, 'blocker'), []);
+    assert.ok(r.notes.some((n) => /Skipped 3 sample or demo apps \(SampleBrowser, demo, packages\/kit\/kit-demo\)/.test(n)), r.notes.join('\n'));
+    const n = runPrecheck(nested, { now: AFTER_DUE });
+    assert.deepEqual(n.apps.map((a) => a.path), ['.']);
+    assert.deepEqual(ids(n, 'blocker'), []);
+    assert.ok(n.notes.some((x) => /Skipped a sample or demo app \(demo\)/.test(x)), n.notes.join('\n'));
+    const s = runPrecheck(onlySamples, { now: AFTER_DUE });
+    assert.deepEqual(s.apps.map((a) => a.path), ['samples/face-id', 'samples/plain']);
+    assert.deepEqual(ids(s, 'blocker'), ['missing-usage-description']);
+    assert.ok(!s.notes.some((x) => /Skipped/.test(x)));
+  } finally { for (const d of [mixed, nested, onlySamples]) rmSync(d, { recursive: true, force: true }); }
+  for (const yes of ['demo', 'Demos', 'samples', 'SampleBrowser', 'DemoApp', 'CameraExample', 'KitDemoApp', 'plugin-demo', 'kit_sample', 'apps/demo-app']) assert.ok(isSampleApp(yes), yes);
+  for (const no of ['', 'app', 'apps/mobile', 'Demographics', 'democracy', 'resampler', 'Samplerate', 'mobile']) assert.ok(!isSampleApp(no), no);
+});
+
+test('study FP: Flutter camera with enableAudio: false everywhere needs no microphone string', () => {
+  const pub = '  camera: ^0.11.0\n';
+  const cam = '<key>NSCameraUsageDescription</key><string>Scan receipts.</string>';
+  const mic = (dart) => runPrecheck(dirs[dirs.push(project(flutterApp(pub, cam, { 'lib/scan.dart': dart })) ) - 1], { now: AFTER_DUE })
+    .findings.filter((f) => f.id === 'missing-usage-description').map((f) => f.what);
+  const dirs = [];
+  const off = "final c = CameraController(\n  cameras.firstWhere((d) => d.lensDirection == CameraLensDirection.back),\n  ResolutionPreset.high,\n  enableAudio: false, // no video sound\n);\nCameraController? other;\nvoid b() { other = CameraController(cams[1], ResolutionPreset.low, imageFormatGroup: ImageFormatGroup.jpeg, enableAudio: false); }\n";
+  try {
+    assert.deepEqual(mic(off), []);
+    // Must still fire: one construction left at the default, set to true, or only in a comment.
+    const need = [/camera needs NSMicrophoneUsageDescription/];
+    assert.match(mic(`${off}final v = CameraController(cams[0], ResolutionPreset.max);\n`).join(), need[0]);
+    assert.match(mic(off.replace('imageFormatGroup: ImageFormatGroup.jpeg, enableAudio: false', 'enableAudio: true')).join(), need[0]);
+    assert.match(mic('final c = CameraController(cams[0], ResolutionPreset.high /* enableAudio: false */);\n// enableAudio: false\n').join(), need[0]);
+    assert.match(mic('// no CameraController built here\nvoid main() {}\n').join(), need[0]);
+  } finally { for (const d of dirs) rmSync(d, { recursive: true, force: true }); }
+  assert.equal(cameraAudioOff([{ file: 'lib/a.dart', text: 'CameraController(c, p, enableAudio: false);' }]), true);
+  assert.equal(cameraAudioOff([{ file: 'lib/a.js', text: 'CameraController(c, p, enableAudio: false);' }]), false);
+});
+
+test('study FP: Google Sign-In used only to authorise a Google API does not trigger the 4.8 warning', () => {
+  const pub = '  google_sign_in: ^6.2.0\n  googleapis: ^13.0.0\n';
+  const login = (dart, deps = pub) => {
+    const d = project(flutterApp(deps, '', { 'lib/backup.dart': dart }));
+    try { return runPrecheck(d, { now: AFTER_DUE }).findings.filter((f) => f.id === 'third-party-login-without-alternative').length; } finally { rmSync(d, { recursive: true, force: true }); }
+  };
+  const drive = "import 'package:googleapis/drive/v3.dart';\nfinal g = GoogleSignIn(scopes: [DriveApi.driveAppdataScope]);\nFuture<void> backup() async { await g.signIn(); final client = await g.authenticatedClient(); }\n";
+  const url = "final g = GoogleSignIn(scopes: ['https://www.googleapis.com/auth/calendar.readonly']);\n";
+  assert.equal(login(drive), 0);
+  assert.equal(login(url), 0);
+  // Must still fire: an identity hand-off, identity scopes only, no scope at all, a commented-out scope, or a login UI package.
+  assert.equal(login(`${drive}final t = (await g.currentUser!.authentication).idToken;\n`), 1);
+  assert.equal(login(`${url}await FirebaseAuth.instance.signInWithCredential(GoogleAuthProvider.credential(accessToken: a));\n`), 1);
+  assert.equal(login("final g = GoogleSignIn(scopes: ['email', 'https://www.googleapis.com/auth/userinfo.profile']);\n"), 1);
+  assert.equal(login('final g = GoogleSignIn();\nvoid go() => g.signIn();\n'), 1);
+  assert.equal(login("final g = GoogleSignIn(); // scopes: ['https://www.googleapis.com/auth/drive']\n"), 1);
+  assert.equal(login(drive, `${pub}  firebase_ui_oauth_google: ^1.0.0\n`), 1);
 });

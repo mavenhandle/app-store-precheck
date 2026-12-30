@@ -55,6 +55,21 @@ example `App-Info.plist`); plists stored inside an `.xcodeproj` are not read as 
 Keys set in `app.config.js` / `app.config.ts` are read as text (the file is never run), so
 a usage string defined there counts.
 
+The Flutter `camera` plugin needs `NSMicrophoneUsageDescription` because a
+`CameraController` records sound by default. When the Dart code builds at least one
+`CameraController` and every one of them passes `enableAudio: false` (comments ignored),
+the microphone string is not required for it; any controller left at the default or set to
+`true` keeps the requirement.
+
+Google Sign-In (`google_sign_in`, `@react-native-google-signin/google-signin`) does not count
+as a login for the Sign in with Apple check when it is only used to authorise Google API
+calls: the code asks for a Google API scope beyond identity (for example
+`DriveApi.driveAppdataScope` or a `https://www.googleapis.com/auth/calendar` scope URL), and
+nothing hands the Google identity to an account system (no `idToken`, `serverAuthCode`,
+`serverClientId` / `webClientId`, `GoogleAuthProvider`, `signInWithCredential`,
+`signInWithIdToken`, Google sign-in button or FlutterFire UI Google provider). If any of
+those appear, it is treated as a login as before.
+
 Expo `android.permissions` in `app.json` count alongside the permissions in manifests a
 local module or library ships (`modules/*/android/src/main/AndroidManifest.xml`), because
 prebuild merges both. When the app's own `android/app/src/main/AndroidManifest.xml` is
@@ -68,6 +83,13 @@ Run it at the repository root and it finds every mobile app under it (for exampl
 `capacitor.config.*`, `pubspec.yaml`, `config.xml`, `.xcodeproj` or `android/` project,
 checks each one on its own, prints a one-line summary per app and labels each finding with
 its path:
+
+Sample and demo apps are not what ships: a found app whose folder (or a folder above it)
+is named `sample`, `samples`, `demo`, `demos`, or a name such as `SampleBrowser`, `DemoApp`,
+`demo-app`, `CameraExample` or `plugin-demo` is skipped when a real app is found in the
+same run, and a note lists the skipped folders. A sample inside the real app's folder is
+left out of that app's files too. When only sample apps are found (a repository of samples),
+they are all checked. `example` and `examples` folders are never read at all, as above.
 
 An Expo app with only `app.config.js` / `app.config.ts` (no `app.json`) is found when its
 `package.json` depends on `expo` or the config file names Expo's config type
