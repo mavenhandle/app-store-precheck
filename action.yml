@@ -1,5 +1,5 @@
 name: App Store pre-check
-description: Check a mobile app (Expo, React Native, Capacitor, Flutter, iOS, Android) for common App Store and Google Play rejection causes.
+description: Find App Store and Google Play rejection risks in Expo, React Native, Capacitor, Flutter, iOS and Android projects.
 author: MavenHandle
 branding:
   icon: check-circle

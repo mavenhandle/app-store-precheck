@@ -1156,3 +1156,13 @@ test('annotations: the CLI flag runs on a real fixture and points at files under
   assert.ok(lines.some((l) => l.startsWith('::error file=test/fixtures/capacitor-bad/capacitor.config.json,')));
   assert.ok(!res.stdout.includes(STAR_LINE));
 });
+
+test('action.yml meets the GitHub Marketplace limits', () => {
+  const yml = readFileSync(join(here, '..', '..', '..', '..', '..', 'action.yml'), 'utf8');
+  const desc = yml.match(/^description: (.+)$/m);
+  assert.ok(desc, 'action.yml has a one-line description');
+  assert.ok(desc[1].length < 125, `Marketplace needs a description under 125 characters (has ${desc[1].length})`);
+  assert.match(yml, /^name: \S/m);
+  assert.match(yml, /^ {2}icon: \S/m);
+  assert.match(yml, /^ {2}color: \S/m);
+});
