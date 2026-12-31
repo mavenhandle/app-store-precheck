@@ -8,7 +8,7 @@ import { join, dirname } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import {
   runPrecheck, parsePlist, capacitorServerUrl, stripJsComments, handleMcpMessage, formatReport, formatMarkdown, PLAY_TARGET_API,
-  utmMedium, moreInfo, closingLine, parseArgs, exitCodeFor, expoSdkMajor, VERSION, discoverApps, parseGitIndex, STAR_LINE, isSampleApp, cameraAudioOff,
+  utmMedium, moreInfo, closingLine, parseArgs, exitCodeFor, expoSdkMajor, VERSION, discoverApps, parseGitIndex, STAR_LINE, isSampleApp, cameraAudioOff, formatAnnotations,
 } from '../scripts/precheck.mjs';
 
 const here = dirname(fileURLToPath(import.meta.url));
@@ -378,7 +378,7 @@ test('--fail-on and --markdown', () => {
   assert.deepEqual(parseArgs(['app', '--fail-on', 'warning']).failOn, 'warning');
   assert.deepEqual(parseArgs(['--fail-on=never']).failOn, 'never');
   assert.match(parseArgs(['--fail-on', 'nope']).error, /must be one of/);
-  assert.match(parseArgs(['--json', '--markdown']).error, /not both/);
+  assert.match(parseArgs(['--json', '--markdown']).error, /only one of/);
   const warnOnly = { summary: { blockers: 0, warnings: 2, info: 1 } };
   assert.equal(exitCodeFor(warnOnly, 'blocker'), 0);
   assert.equal(exitCodeFor(warnOnly, 'warning'), 1);
@@ -1123,4 +1123,36 @@ test('study FP: Google Sign-In used only to authorise a Google API does not trig
   assert.equal(login('final g = GoogleSignIn();\nvoid go() => g.signIn();\n'), 1);
   assert.equal(login("final g = GoogleSignIn(); // scopes: ['https://www.googleapis.com/auth/drive']\n"), 1);
   assert.equal(login(drive, `${pub}  firebase_ui_oauth_google: ^1.0.0\n`), 1);
+});
+
+test('annotations: blockers are errors, warnings are warnings, info is left out, paths carry the base', () => {
+  const r = {
+    findings: [
+      { id: 'remote-content-loader', severity: 'blocker', file: 'capacitor.config.json', what: 'server.url is set', fix: 'Remove it' },
+      { id: 'ios-purpose-string', severity: 'warning', file: 'ios/App/Info.plist', line: 12, what: 'Camera string, too short', fix: 'Say why: 50% of users' },
+      { id: 'asc-age-rating-questions', severity: 'info', file: '(App Store Connect)', what: 'Answer the new questions', fix: 'In App Store Connect' },
+      { id: 'store-listing', severity: 'warning', file: '(Play Console)', what: 'Line one\nline two', fix: 'x' },
+    ],
+  };
+  const lines = formatAnnotations(r, { base: 'apps/mobile' }).split('\n');
+  assert.equal(lines.length, 3);
+  assert.equal(lines[0], '::error file=apps/mobile/capacitor.config.json,title=Blocker%3A remote-content-loader::server.url is set%0AFix: Remove it');
+  assert.equal(lines[1], '::warning file=apps/mobile/ios/App/Info.plist,line=12,title=Warning%3A ios-purpose-string::Camera string, too short%0AFix: Say why: 50%25 of users');
+  assert.equal(lines[2], '::warning title=Warning%3A store-listing::Line one%0Aline two%0AFix: x');
+  assert.match(formatAnnotations(r, { base: '.' }), /^::error file=capacitor\.config\.json,/);
+  assert.match(formatAnnotations(r), /^::error file=capacitor\.config\.json,/);
+  assert.equal(formatAnnotations({ findings: [] }), '');
+});
+
+test('annotations: the CLI flag runs on a real fixture and points at files under the scanned folder', () => {
+  assert.equal(parseArgs(['--annotations']).annotations, true);
+  assert.match(parseArgs(['--annotations', '--json']).error, /only one of/);
+  assert.match(parseArgs(['--markdown', '--json']).error, /only one of/);
+  const res = spawnSync(process.execPath, [script, join('test', 'fixtures', 'capacitor-bad'), '--annotations', '--fail-on', 'never'], { cwd: dirname(dirname(fixtures)), encoding: 'utf8' });
+  assert.equal(res.status, 0);
+  const lines = res.stdout.trim().split('\n');
+  assert.ok(lines.length >= 3);
+  for (const l of lines) assert.match(l, /^::(error|warning) /);
+  assert.ok(lines.some((l) => l.startsWith('::error file=test/fixtures/capacitor-bad/capacitor.config.json,')));
+  assert.ok(!res.stdout.includes(STAR_LINE));
 });

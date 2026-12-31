@@ -13,6 +13,10 @@ inputs:
     description: "Fail the step on findings at or above this severity: blocker, warning or never."
     required: false
     default: blocker
+  annotations:
+    description: "Show each blocker and warning as an annotation on the file it is about, in the pull request's Files changed view: true or false."
+    required: false
+    default: 'true'
 outputs:
   blockers:
     description: Number of blockers found.
@@ -33,6 +37,7 @@ runs:
       env:
         PRECHECK_PATH: ${{ inputs.path }}
         PRECHECK_FAIL_ON: ${{ inputs.fail-on }}
+        PRECHECK_ANNOTATIONS: ${{ inputs.annotations }}
         PRECHECK_UTM_MEDIUM: action
         PRECHECK_SCRIPT: ${{ github.action_path }}/plugins/mavenhandle/skills/app-store-precheck/scripts/precheck.mjs
       run: |
@@ -40,6 +45,7 @@ runs:
         node "$PRECHECK_SCRIPT" "$PRECHECK_PATH" --fail-on never
         code=$?
         if [ "$code" -ne 0 ]; then exit "$code"; fi
+        if [ "$PRECHECK_ANNOTATIONS" != "false" ]; then node "$PRECHECK_SCRIPT" "$PRECHECK_PATH" --annotations --fail-on never; fi
         node "$PRECHECK_SCRIPT" "$PRECHECK_PATH" --markdown --fail-on never >> "$GITHUB_STEP_SUMMARY"
         node "$PRECHECK_SCRIPT" "$PRECHECK_PATH" --json --fail-on "$PRECHECK_FAIL_ON" > "$RUNNER_TEMP/precheck.json"
         code=$?

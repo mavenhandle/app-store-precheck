@@ -13,7 +13,7 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
-      - uses: mavenhandle/app-store-precheck@v1.8.4
+      - uses: mavenhandle/app-store-precheck@v1.8.5
         with:
           path: .            # the app folder, or a monorepo root
           fail-on: blocker   # blocker, warning or never
@@ -22,6 +22,13 @@ jobs:
 Pin to a release tag as above. For a stricter pin, use the full commit SHA of that release
 instead of the tag (`uses: mavenhandle/app-store-precheck@<40-character SHA>`), so the code
 that runs cannot change under you.
+
+Annotations: each blocker is shown as an error and each warning as a warning on the file it
+is about, in the run and in a pull request's Files changed view. Findings about something
+outside the project (App Store Connect, Play Console) have no file and show on the run only.
+GitHub shows at most 10 errors and 10 warnings per step; the job summary always has them all.
+Set `annotations: false` to turn them off. Outside the Action, `--annotations` prints the
+same lines.
 
 Outputs: `blockers` and `warnings` (counts), for example
 `${{ steps.<step id>.outputs.blockers }}`.

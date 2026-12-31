@@ -13,7 +13,7 @@ import { readdirSync, readFileSync, statSync, lstatSync, realpathSync } from 'no
 import { join, relative, resolve, basename, extname, sep } from 'node:path';
 import { pathToFileURL, fileURLToPath } from 'node:url';
 
-export const VERSION = '1.8.4';
+export const VERSION = '1.8.5';
 export const MORE_URL = 'https://mavenhandle.com';
 // What these local file checks do not look at; said once, in the closing line.
 export const NOT_COVERED = Object.freeze([
@@ -1829,12 +1829,13 @@ function serveMcp() {
 // ---------------------------------------------------------------------------
 // CLI
 // ---------------------------------------------------------------------------
-const USAGE = `Usage: node precheck.mjs [projectDir] [--json | --markdown] [--fail-on blocker|warning|never]
+const USAGE = `Usage: node precheck.mjs [projectDir] [--json | --markdown | --annotations] [--fail-on blocker|warning|never]
        node precheck.mjs --mcp      (stdio MCP server, tool: precheck_app)
 
 Checks a mobile app project for common App Store and Google Play rejection
 causes. Local and read-only: no account, no network, project code is never run.
 --markdown prints a Markdown report (for a CI job summary).
+--annotations prints GitHub Actions annotations (blockers as errors, warnings as warnings).
 Colour: on a terminal only; FORCE_COLOR=1 keeps it when piped, NO_COLOR turns it off.
 Exit code: 0 nothing at or above --fail-on (default: blocker), 1 found,
 2 usage error.`;
@@ -1849,11 +1850,12 @@ export function exitCodeFor(r, failOn = 'blocker') {
 }
 
 export function parseArgs(argv) {
-  const out = { json: false, markdown: false, failOn: 'blocker', dirs: [], error: null };
+  const out = { json: false, markdown: false, annotations: false, failOn: 'blocker', dirs: [], error: null };
   for (let i = 0; i < argv.length; i++) {
     const a = argv[i];
     if (a === '--json') out.json = true;
     else if (a === '--markdown') out.markdown = true;
+    else if (a === '--annotations') out.annotations = true;
     else if (a === '--fail-on' || a.startsWith('--fail-on=')) {
       const v = a === '--fail-on' ? argv[++i] : a.slice('--fail-on='.length);
       if (!FAIL_ON.includes(v)) out.error = `--fail-on must be one of ${FAIL_ON.join(', ')}`;
@@ -1861,7 +1863,7 @@ export function parseArgs(argv) {
     } else if (a.startsWith('-')) out.error = `Unknown option ${a}`;
     else out.dirs.push(a);
   }
-  if (out.json && out.markdown) out.error = 'Use --json or --markdown, not both';
+  if ([out.json, out.markdown, out.annotations].filter(Boolean).length > 1) out.error = 'Use only one of --json, --markdown and --annotations';
   if (out.dirs.length > 1) out.error = 'Give one project folder';
   return out;
 }
@@ -1909,6 +1911,32 @@ export function formatMarkdown(r) {
   return lines.join('\n');
 }
 
+// GitHub workflow-command escaping: data keeps ':' and ','; property values must escape them too.
+const ghData = (s) => String(s).replace(/%/g, '%25').replace(/\r/g, '%0D').replace(/\n/g, '%0A');
+const ghProp = (s) => ghData(s).replace(/:/g, '%3A').replace(/,/g, '%2C');
+
+/**
+ * GitHub Actions annotations: one line per blocker (error) and warning (warning); info is left
+ * out. `base` is the scanned folder relative to the workspace, so `file=` points at the real file
+ * in a pull request's diff. Findings about something outside the project, like "(App Store
+ * Connect)", carry no file.
+ */
+export function formatAnnotations(r, { base = '' } = {}) {
+  const prefix = base && base !== '.' ? `${base.split(sep).join('/').replace(/\/+$/, '')}/` : '';
+  const lines = [];
+  for (const f of r.findings) {
+    if (f.severity !== 'blocker' && f.severity !== 'warning') continue;
+    const props = [];
+    if (f.file && !f.file.startsWith('(')) {
+      props.push(`file=${ghProp(prefix + f.file)}`);
+      if (f.line) props.push(`line=${ghProp(f.line)}`);
+    }
+    props.push(`title=${ghProp(`${f.severity === 'blocker' ? 'Blocker' : 'Warning'}: ${f.id}`)}`);
+    lines.push(`::${f.severity === 'blocker' ? 'error' : 'warning'} ${props.join(',')}::${ghData(`${f.what}\nFix: ${f.fix}`)}`);
+  }
+  return lines.join('\n');
+}
+
 /** Colour for the terminal report: NO_COLOR wins, then FORCE_COLOR (not "0"), then a TTY. */
 export function useColor(isTTY, env = {}) {
   if (env.NO_COLOR) return false;
@@ -1927,6 +1955,7 @@ function main(argv) {
   try { r = runPrecheck(args.dirs[0] || '.', { medium }); } catch (e) { console.error(e.message); process.exitCode = 2; return; }
   if (args.json) console.log(JSON.stringify(r, null, 2));
   else if (args.markdown) console.log(formatMarkdown(r));
+  else if (args.annotations) { const out = formatAnnotations(r, { base: relative(process.cwd(), r.root) }); if (out) console.log(out); }
   else console.log(formatReport(r, { color: useColor(process.stdout.isTTY, process.env), star: true }));
   process.exitCode = exitCodeFor(r, args.failOn);
 }

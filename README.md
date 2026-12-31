@@ -84,13 +84,15 @@ In GitHub Actions:
 
 ```yaml
       - uses: actions/checkout@v4
-      - uses: mavenhandle/app-store-precheck@v1.8.4
+      - uses: mavenhandle/app-store-precheck@v1.8.5
         with:
           path: .
           fail-on: blocker   # blocker, warning or never
 ```
 
-The step writes the findings to the job summary. Pinning to a commit SHA instead of the
+The step writes the findings to the job summary and marks each blocker and warning on the file
+it is about, so they show in a pull request's Files changed view (`annotations: false` turns
+that off). Pinning to a commit SHA instead of the
 tag, other CI systems, exit codes and the JSON format are in [docs/ci.md](docs/ci.md).
 
 ### Building with an AI coding agent: install the skill or MCP server
