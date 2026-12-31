@@ -112,6 +112,11 @@ claude mcp add precheck -- npx -y @mavenhandle/app-store-precheck --mcp
 Codex and Cursor configuration, and running from a local copy of the script, are in
 [docs/agents.md](docs/agents.md).
 
+The MCP server is also listed on Glama, where you can browse its tool, see its quality score
+and try it in the [MCP Inspector](https://glama.ai/mcp/inspector) before installing:
+
+[![mavenhandle/app-store-precheck MCP server](https://glama.ai/mcp/servers/mavenhandle/app-store-precheck/badges/card.svg)](https://glama.ai/mcp/servers/mavenhandle/app-store-precheck)
+
 ## What blocker, warning and info mean
 
 | Level | Meaning | Fails the run by default |
