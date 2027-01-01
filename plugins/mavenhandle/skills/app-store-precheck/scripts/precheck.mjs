@@ -13,7 +13,7 @@ import { readdirSync, readFileSync, statSync, lstatSync, realpathSync } from 'no
 import { join, relative, resolve, basename, extname, sep } from 'node:path';
 import { pathToFileURL, fileURLToPath } from 'node:url';
 
-export const VERSION = '1.8.7';
+export const VERSION = '1.8.8';
 export const MORE_URL = 'https://mavenhandle.com';
 // What these local file checks do not look at; said once, in the closing line.
 export const NOT_COVERED = Object.freeze([

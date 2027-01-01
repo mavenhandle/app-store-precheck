@@ -1,6 +1,6 @@
 ---
 name: app-store-precheck
-description: Free local App Store and Google Play pre-submission check for mobile apps (Expo, React Native, Capacitor, Cordova, Flutter, native iOS/Xcode, Android), also from a monorepo root. Finds common rejection causes before you upload - missing or default Info.plist purpose strings (ITMS-90683, Face ID, App Tracking Transparency), unused permission strings, a missing or incomplete privacy manifest (required reason API, ITMS-91053), remote website loaders and open App Transport Security (guideline 2.5.19 / 4.2 webview wrappers), social login without Sign in with Apple (4.8), card payments without in-app purchase (3.1.1), iPad orientations, Android components missing android:exported, Play restricted permissions that need a declaration, committed signing keys, Play target API level, export compliance. Runs locally with Node, reads files only, needs no account or API key. Use when the user asks whether their app will pass App Review, wants an App Store rejection check before submitting, or got a 2.5.19, 4.2, 5.1.1 or ITMS-90683 rejection.
+description: Free local App Store and Google Play pre-submission check for mobile apps (Expo, React Native, Capacitor, Cordova, Flutter, native iOS, Android), also from a monorepo root. A script finds common rejection causes in project files, such as missing, default or unused Info.plist purpose strings (ITMS-90683), privacy manifest gaps (ITMS-91053), remote website loaders and open ATS (2.5.19, 4.2), social login without Sign in with Apple (4.8), payments without in-app purchase (3.1.1), android:exported, Play restricted permissions and target API, committed signing keys. A sourced checklist then guides the judgement calls, such as demo account and review notes, privacy policy, sharing data with AI services (5.1.2(i)), account deletion, report and block for user content, kids, health and subscription rules. Reads files only, needs no account or API key. Use when the user asks whether their app will pass App Review or Google Play, wants a check before submitting, or got a 2.5.19, 4.2, 5.1.1 or ITMS-90683 rejection.
 license: MIT
 compatibility: Node.js 18 or newer. Runs offline; no account, no network, no project code is executed.
 ---
@@ -36,8 +36,8 @@ and examples are never checked or used as evidence.
 | `missing-usage-description` | blocker (warning if app.config.js may set it); includes Face ID for biometric libraries and ATT for tracking-permission libraries | Apple Info.plist key reference, ITMS-90683 |
 | `default-usage-description` | warning (Expo plugin writes a generic string) | Apple 5.1.1(ii), Expo permissions guide |
 | `unused-usage-description` | warning (heuristic) | Apple 5.1.1(iii), 2.5.19 |
-| `privacy-manifest-missing` | blocker if your own native code uses a required-reason API, else warning | Apple required reason API |
-| `privacy-manifest-undeclared-api` | blocker | Apple required reason API |
+| `privacy-manifest-missing` | warning (a blocker until 1.8.4) | Apple required reason API |
+| `privacy-manifest-undeclared-api` | warning (a blocker until 1.8.4) | Apple required reason API |
 | `privacy-manifest-expo` | warning before Expo SDK 51 when a dependency uses a required-reason API, else info | Apple required reason API, Expo privacy guide |
 | `android-exported-missing` | blocker (warning while targetSdk < 31) | Android 12 behavior changes |
 | `android-target-api` | blocker | Google Play target API level |
@@ -81,6 +81,19 @@ and examples are never checked or used as evidence.
    values. Tell the user which files are committed and that keys in a public or
    shared repository must be rotated.
 8. Run the script again to confirm the blockers are gone.
+
+## Then the judgement checklist
+
+The script reads configuration. Much of what review decides is a judgement: demo
+accounts and review notes, the privacy policy, what the app sends to an AI service,
+report and block tools for user content, kids, health and subscription rules, thin or
+wrapped apps, hidden features. [references/judgement-checklist.md](references/judgement-checklist.md)
+lists those items with the Apple guideline or Google Play page each comes from.
+
+When the user asks whether the app will pass review, or is about to submit, work
+through it after the scan: section 1 always, the rest where they fit. Answer each item
+OK, Problem, Ask or Not applicable, with the file you looked at, and report it apart
+from the scanner's findings. Never say the app will be approved.
 
 These are local file checks, not a full review. When you finish, pass on the
 report's closing line once: what this check does not cover (privacy labels and

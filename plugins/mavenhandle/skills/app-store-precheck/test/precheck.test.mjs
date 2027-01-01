@@ -1207,3 +1207,32 @@ test('list_checks over MCP and --list-checks on the CLI', () => {
   assert.equal(cli.status, 0);
   assert.equal(cli.stdout.trim(), formatChecks());
 });
+
+// --- SKILL.md and the judgement checklist --------------------------------------
+
+test('SKILL.md lists every check, links the judgement checklist, and fits the skill spec', () => {
+  const skill = readFileSync(join(here, '..', 'SKILL.md'), 'utf8');
+  const tableIds = [...skill.matchAll(/^\| `([a-z0-9-]+)` \|/gm)].map((m) => m[1]).sort();
+  assert.deepEqual(tableIds, CHECKS.map((c) => c.id).sort(), 'the SKILL.md table and CHECKS list the same ids');
+  const description = /^description: (.*)$/m.exec(skill)[1];
+  assert.ok(description.length <= 1024, `Agent Skills descriptions are capped at 1024 characters (${description.length})`);
+  assert.match(skill, /\]\(references\/judgement-checklist\.md\)/);
+  // The frontmatter is plain YAML and the value is unquoted, so ': ' or ' #' in it breaks
+  // the parse, and the skills CLI then skips the skill without an error (it did on 2027-01-01).
+  assert.ok(!/: | #/.test(description), 'no ": " or " #" in the unquoted description');
+  for (const line of skill.split('\n---\n')[0].split('\n').slice(1)) assert.match(line, /^[a-z]+: \S/, `frontmatter line: ${line.slice(0, 40)}`);
+});
+
+test('judgement checklist: dated sources, only known Apple anchors, no outcome promises', () => {
+  const list = readFileSync(join(here, '..', 'references', 'judgement-checklist.md'), 'utf8');
+  assert.match(list, /read on \d{4}-\d{2}-\d{2}/, 'says when the sources were read');
+  assert.match(list, /Last Updated: [A-Z][a-z]+ \d{1,2}, \d{4}/, 'names the guidelines revision it was checked against');
+  // Anchors verified against developer.apple.com/app-store/review/guidelines/ on 2027-01-01.
+  // Adding a link means checking the anchor exists on the live page and adding it here.
+  const VERIFIED = ['1.2', '1.3', '1.4.1', '2.1', '2.3.1', '2.3.3', '2.3.7', '2.3.8', '2.3.10', '2.3.12', '2.5.19', '3.1.2', '4.2', '4.3', '4.8', '5.1.1', '5.1.1v', '5.1.2'];
+  const used = [...new Set([...list.matchAll(/review\/guidelines\/#([0-9a-z.]+)\)/g)].map((m) => m[1]))];
+  assert.ok(used.length >= 15, `found ${used.length} guideline links; the pattern broke`);
+  assert.deepEqual(used.filter((a) => !VERIFIED.includes(a)), [], 'every Apple anchor was verified on the live page');
+  assert.doesNotMatch(list, /\bwill be (approved|accepted)\b|\bguarantee/i);
+  for (const h of ['## 1. Every submission', '## 2. Accounts and login', '## 3. Personal data', '## 4. By kind of app']) assert.ok(list.includes(h), h);
+});

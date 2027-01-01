@@ -84,7 +84,7 @@ In GitHub Actions:
 
 ```yaml
       - uses: actions/checkout@v4
-      - uses: mavenhandle/app-store-precheck@v1.8.7
+      - uses: mavenhandle/app-store-precheck@v1.8.8
         with:
           path: .
           fail-on: blocker   # blocker, warning or never
@@ -161,6 +161,15 @@ Static analysis of project files cannot establish:
   2.1 and similar)
 
 A clean run means none of these checks found a problem, not that the app will be approved.
+
+When it runs as an agent skill, the skill adds a
+[judgement checklist](plugins/mavenhandle/skills/app-store-precheck/references/judgement-checklist.md)
+for the agent to work through after the scan: demo accounts and review notes, the privacy
+policy, personal data sent to AI services (5.1.2(i)), account deletion, report and block
+tools for user content and AI output, and the kids, health, regulated-service, subscription,
+thin-app and hidden-feature rules. Each item cites the Apple guideline or Google Play page it
+comes from, with the date it was read. The agent answers each one from your code and your
+answers; it is a guided review, not an automated check.
 
 ## Badge
 

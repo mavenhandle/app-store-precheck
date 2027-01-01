@@ -1,6 +1,6 @@
 {
   "name": "@mavenhandle/app-store-precheck",
-  "version": "1.8.7",
+  "version": "1.8.8",
   "description": "Free local App Store and Google Play pre-submission check for Expo, React Native, Capacitor, Flutter, iOS and Android apps. CLI, MCP server and GitHub Action.",
   "type": "module",
   "bin": {
@@ -9,6 +9,7 @@
   "files": [
     "plugins/mavenhandle/skills/app-store-precheck/scripts/precheck.mjs",
     "plugins/mavenhandle/skills/app-store-precheck/SKILL.md",
+    "plugins/mavenhandle/skills/app-store-precheck/references/judgement-checklist.md",
     "README.md",
     "LICENSE"
   ],
