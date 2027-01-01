@@ -84,7 +84,7 @@ In GitHub Actions:
 
 ```yaml
       - uses: actions/checkout@v4
-      - uses: mavenhandle/app-store-precheck@v1.8.6
+      - uses: mavenhandle/app-store-precheck@v1.8.7
         with:
           path: .
           fail-on: blocker   # blocker, warning or never
@@ -103,7 +103,8 @@ As a skill, so the agent runs the check, fixes what it finds and runs it again:
 npx skills add mavenhandle/app-store-precheck --skill app-store-precheck
 ```
 
-As a local stdio MCP server with one read-only tool, `precheck_app`:
+As a local stdio MCP server with two read-only tools, `precheck_app` (scan a folder) and
+`list_checks` (every rule, its platform and its source):
 
 ```
 claude mcp add precheck -- npx -y @mavenhandle/app-store-precheck --mcp
@@ -138,7 +139,8 @@ restricted permissions that need a Play Console declaration, and debuggable rele
 builds. On both: signing keys committed to git.
 
 Every check, its severity rules and its Apple or Google source are in
-[docs/rules.md](docs/rules.md). Each finding in the output says what was found, why it
+[docs/rules.md](docs/rules.md); `npx -y @mavenhandle/app-store-precheck --list-checks` prints
+the short list. Each finding in the output says what was found, why it
 matters, how to fix it, and cites the guideline or policy.
 
 ## What it does not assess

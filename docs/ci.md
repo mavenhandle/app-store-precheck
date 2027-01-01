@@ -13,7 +13,7 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
-      - uses: mavenhandle/app-store-precheck@v1.8.6
+      - uses: mavenhandle/app-store-precheck@v1.8.7
         with:
           path: .            # the app folder, or a monorepo root
           fail-on: blocker   # blocker, warning or never

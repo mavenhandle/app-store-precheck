@@ -8,8 +8,7 @@ import { join, dirname } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import {
   runPrecheck, parsePlist, capacitorServerUrl, stripJsComments, handleMcpMessage, formatReport, formatMarkdown, PLAY_TARGET_API,
-  utmMedium, moreInfo, closingLine, parseArgs, exitCodeFor, expoSdkMajor, VERSION, discoverApps, parseGitIndex, STAR_LINE, isSampleApp, cameraAudioOff, formatAnnotations,
-} from '../scripts/precheck.mjs';
+  utmMedium, moreInfo, closingLine, parseArgs, exitCodeFor, expoSdkMajor, VERSION, discoverApps, parseGitIndex, STAR_LINE, isSampleApp, cameraAudioOff, formatAnnotations, CHECKS, formatChecks } from '../scripts/precheck.mjs';
 
 const here = dirname(fileURLToPath(import.meta.url));
 const fixtures = join(here, 'fixtures');
@@ -179,7 +178,8 @@ test('MCP handler: initialize, tools/list, tools/call, errors', () => {
   assert.deepEqual(init.result.capabilities, { tools: {} });
   assert.equal(handleMcpMessage({ jsonrpc: '2.0', method: 'notifications/initialized' }), null);
   const list = handleMcpMessage({ jsonrpc: '2.0', id: 2, method: 'tools/list' });
-  assert.equal(list.result.tools.length, 1);
+  assert.deepEqual(list.result.tools.map((t) => t.name), ['precheck_app', 'list_checks']);
+  assert.ok(list.result.tools.every((t) => t.annotations.readOnlyHint === true && t.title && t.description.length > 40));
   const tool = list.result.tools[0];
   assert.equal(tool.name, 'precheck_app');
   assert.equal(tool.annotations.readOnlyHint, true);
@@ -1165,4 +1165,45 @@ test('action.yml meets the GitHub Marketplace limits', () => {
   assert.match(yml, /^name: \S/m);
   assert.match(yml, /^ {2}icon: \S/m);
   assert.match(yml, /^ {2}color: \S/m);
+});
+
+// --- Check catalog ------------------------------------------------------------
+
+test('CHECKS lists exactly the ids the scanner can emit, and docs/rules.md names each one', () => {
+  const src = readFileSync(join(here, '..', 'scripts', 'precheck.mjs'), 'utf8');
+  const body = src.slice(0, src.indexOf('// Check catalog'));
+  const emitted = new Set([...body.matchAll(/\bid: '([a-z0-9-]+)'/g)].map((m) => m[1]));
+  const listed = CHECKS.map((c) => c.id);
+  assert.equal(new Set(listed).size, listed.length, 'no duplicate ids');
+  const missing = [...emitted].filter((id) => !listed.includes(id));
+  const stale = listed.filter((id) => !emitted.has(id));
+  assert.deepEqual(missing, [], `emitted by the scanner but not in CHECKS: ${missing}`);
+  assert.deepEqual(stale, [], `in CHECKS but never emitted: ${stale}`);
+  assert.ok(emitted.size >= 20, `the id scan found ${emitted.size}; the pattern broke`);
+  const rules = readFileSync(join(here, '..', '..', '..', '..', '..', 'docs', 'rules.md'), 'utf8');
+  const undocumented = listed.filter((id) => !rules.includes('`' + id + '`'));
+  assert.deepEqual(undocumented, [], `missing from docs/rules.md: ${undocumented}`);
+  for (const c of CHECKS) {
+    assert.ok(['ios', 'android', 'both'].includes(c.platform), c.id);
+    assert.ok(['blocker', 'warning', 'info'].includes(c.severity), c.id);
+    assert.ok(c.summary.length > 15 && c.basis.length > 3, c.id);
+  }
+});
+
+test('list_checks over MCP and --list-checks on the CLI', () => {
+  const all = handleMcpMessage({ jsonrpc: '2.0', id: 1, method: 'tools/call', params: { name: 'list_checks', arguments: {} } });
+  assert.equal(all.result.isError, false);
+  assert.equal(all.result.structuredContent.checks.length, CHECKS.length);
+  assert.match(all.result.content[0].text, new RegExp(`^${CHECKS.length} checks`));
+  const android = handleMcpMessage({ jsonrpc: '2.0', id: 2, method: 'tools/call', params: { name: 'list_checks', arguments: { platform: 'android' } } });
+  const ids = android.result.structuredContent.checks.map((c) => c.id);
+  assert.ok(ids.includes('android-target-api') && ids.includes('signing-material-committed'));
+  assert.ok(!ids.includes('missing-usage-description'), 'an iOS-only check is filtered out');
+  const bad = handleMcpMessage({ jsonrpc: '2.0', id: 3, method: 'tools/call', params: { name: 'list_checks', arguments: { platform: 'windows' } } });
+  assert.equal(bad.result.isError, true);
+  assert.match(formatChecks('ios'), /missing-usage-description/);
+  assert.doesNotMatch(formatChecks('ios'), /android-target-api/);
+  const cli = spawnSync(process.execPath, [join(here, '..', 'scripts', 'precheck.mjs'), '--list-checks'], { encoding: 'utf8' });
+  assert.equal(cli.status, 0);
+  assert.equal(cli.stdout.trim(), formatChecks());
 });

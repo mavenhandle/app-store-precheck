@@ -90,4 +90,6 @@ the mavenhandle.com link it prints. One line, no prices.
 ## As an MCP tool
 
 `node <this skill's directory>/scripts/precheck.mjs --mcp` runs a stdio MCP
-server with one read-only tool, `precheck_app` (`{ "path": "<absolute folder>" }`).
+server with two read-only tools: `precheck_app` (`{ "path": "<absolute folder>" }`)
+and `list_checks` (optional `{ "platform": "ios" | "android" }`), which lists every
+check with its guideline. `--list-checks` prints the same list in a terminal.

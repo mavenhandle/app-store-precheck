@@ -7,13 +7,13 @@
 //
 //   node precheck.mjs [projectDir] [--json|--markdown] [--fail-on blocker|warning|never]
 //                                             one-shot report (exit 1 if blockers)
-//   node precheck.mjs --mcp                   stdio MCP server, tool `precheck_app`
+//   node precheck.mjs --mcp                   stdio MCP server, tools `precheck_app` and `list_checks`
 
 import { readdirSync, readFileSync, statSync, lstatSync, realpathSync } from 'node:fs';
 import { join, relative, resolve, basename, extname, sep } from 'node:path';
 import { pathToFileURL, fileURLToPath } from 'node:url';
 
-export const VERSION = '1.8.6';
+export const VERSION = '1.8.7';
 export const MORE_URL = 'https://mavenhandle.com';
 // What these local file checks do not look at; said once, in the closing line.
 export const NOT_COVERED = Object.freeze([
@@ -1758,6 +1758,48 @@ export function formatReport(r, { color = false, star = false } = {}) {
 }
 
 // ---------------------------------------------------------------------------
+// Check catalog: every check this scanner can report. docs/rules.md is the longer,
+// more careful statement; a test pins that both list the same ids as the code.
+// ---------------------------------------------------------------------------
+const C = (id, platform, severity, summary, basis) => Object.freeze({ id, platform, severity, summary, basis });
+export const CHECKS = Object.freeze([
+  C('missing-usage-description', 'ios', 'blocker', 'A library or your own code needs an Info.plist purpose string that is not declared.', 'Apple Info.plist key reference, ITMS-90683'),
+  C('default-usage-description', 'ios', 'warning', 'An Expo config plugin will write its generic purpose string.', 'Apple 5.1.1(ii), Expo permissions guide'),
+  C('unused-usage-description', 'ios', 'warning', 'A purpose string with no matching library or API (heuristic).', 'Apple 5.1.1(iii), 2.5.19'),
+  C('remote-content-loader', 'ios', 'blocker', 'Capacitor server.url or Cordova <content src> loads a website instead of the bundled app.', 'Apple 2.5.19, 4.2'),
+  C('ats-arbitrary-loads', 'ios', 'warning', 'NSAllowsArbitraryLoads is on (a blocker next to a remote loader).', 'Apple App Transport Security docs'),
+  C('privacy-manifest-missing', 'ios', 'warning', 'Native iOS code uses required-reason APIs and there is no PrivacyInfo.xcprivacy.', 'Apple required reason API'),
+  C('privacy-manifest-undeclared-api', 'ios', 'warning', 'Native code uses a required-reason API the privacy manifest does not declare.', 'Apple required reason API'),
+  C('privacy-manifest-invalid-reason', 'ios', 'warning', 'A declared required-reason category has no reason code, or one Apple does not list for it.', 'Apple required reason API, ITMS-91053'),
+  C('privacy-manifest-expo', 'ios', 'info', 'Managed Expo app: a dependency uses a required-reason API and ios.privacyManifests is not set.', 'Apple, Expo privacy guide'),
+  C('privacy-manifest-tracking-domains', 'ios', 'info', 'NSPrivacyTracking is true with no tracking domains.', 'Apple privacy manifest'),
+  C('third-party-login-without-alternative', 'ios', 'warning', 'Google or Facebook login with no Sign in with Apple (4.8 has exceptions the scanner cannot judge).', 'Apple 4.8'),
+  C('external-payments-without-iap', 'ios', 'warning', 'A card-payment SDK and no in-app purchase; confirm nothing digital is sold in the app.', 'Apple 3.1.1, 3.1.3(e)'),
+  C('iap-without-restore', 'ios', 'warning', 'In-app purchase code and no restore call.', 'Apple 3.1.1'),
+  C('subscription-terms-missing', 'ios', 'warning', 'Subscriptions and no Terms of Use / EULA link in the app code.', 'Apple 3.1.2'),
+  C('tracking-sdk-without-att', 'ios', 'info', 'An ads or attribution SDK and no App Tracking Transparency purpose string.', 'Apple 5.1.2(i)'),
+  C('ipad-orientations', 'ios', 'warning', 'The app supports iPad and leaves some iPad orientations out.', 'Apple TN3192, ITMS-90474'),
+  C('export-compliance-key-missing', 'ios', 'info', 'ITSAppUsesNonExemptEncryption is not set, so every upload asks the export question.', 'Apple export compliance docs'),
+  C('asc-age-rating-questions', 'ios', 'info', 'Reminder of the dated App Store Connect age-rating questions.', 'Apple developer news'),
+  C('android-exported-missing', 'android', 'blocker', 'An activity, service or receiver with an intent filter and no android:exported.', 'Android 12 behavior changes'),
+  C('android-target-api', 'android', 'blocker', 'targetSdk is below what Google Play requires for new apps and updates.', 'Google Play target API level'),
+  C('play-restricted-permission', 'android', 'warning', 'A permission that needs a Play Console declaration (SMS, background location, all-files access and others).', 'Google Play permission policies'),
+  C('android-debuggable-release', 'android', 'blocker', 'The release build is debuggable.', 'Android release preparation'),
+  C('account-deletion-missing', 'both', 'warning', 'The app creates accounts and nothing in the code looks like a way to delete one (heuristic).', 'Apple 5.1.1(v), Google Play account deletion'),
+  C('dev-host-in-shipped-code', 'both', 'warning', 'localhost, a LAN address or an ngrok host in app code, not behind a debug flag.', 'Apple 2.1'),
+  C('signing-material-committed', 'both', 'warning', 'A release keystore, .p12, .p8, signing passwords or a service account key is committed to git (no value is printed).', 'Android app signing, Flutter docs'),
+]);
+
+/** The catalog as text, optionally for one platform ('ios', 'android'); 'both' checks are always included. */
+export function formatChecks(platform) {
+  const list = CHECKS.filter((c) => !platform || c.platform === 'both' || c.platform === platform);
+  const lines = [`${list.length} checks (severity shown is the usual one; some change with context, see docs/rules.md):`];
+  for (const c of list) lines.push(`- ${c.id} [${c.platform}, ${c.severity}]: ${c.summary} Based on: ${c.basis}.`);
+  lines.push('A clean run means none of these found a problem, not that the app will be approved.');
+  return lines.join('\n');
+}
+
+// ---------------------------------------------------------------------------
 // Minimal stdio MCP server (JSON-RPC 2.0, one JSON message per line)
 // ---------------------------------------------------------------------------
 const TOOL = {
@@ -1771,6 +1813,18 @@ const TOOL = {
     additionalProperties: false,
   },
   annotations: { title: 'App Store pre-check', readOnlyHint: true, destructiveHint: false, idempotentHint: true, openWorldHint: false },
+};
+
+const LIST_TOOL = {
+  name: 'list_checks',
+  title: 'List App Store pre-check rules',
+  description: 'List every check precheck_app runs: its id, platform (ios, android or both), usual severity, what it looks for and the Apple or Google guideline it is based on. Use it to explain a finding id or to tell the user what is and is not checked. Needs no project path.',
+  inputSchema: {
+    type: 'object',
+    properties: { platform: { type: 'string', enum: ['ios', 'android'], description: 'Only checks for this platform (checks for both are always included). Omit for all.' } },
+    additionalProperties: false,
+  },
+  annotations: { title: 'List App Store pre-check rules', readOnlyHint: true, destructiveHint: false, idempotentHint: true, openWorldHint: false },
 };
 
 export function handleMcpMessage(msg) {
@@ -1788,9 +1842,15 @@ export function handleMcpMessage(msg) {
         serverInfo: { name: 'mavenhandle-precheck', title: 'App Store pre-check', version: VERSION },
       });
     case 'ping': return reply({});
-    case 'tools/list': return reply({ tools: [TOOL] });
+    case 'tools/list': return reply({ tools: [TOOL, LIST_TOOL] });
     case 'tools/call': {
       const p = msg.params || {};
+      if (p.name === LIST_TOOL.name) {
+        const platform = p.arguments && p.arguments.platform;
+        if (platform !== undefined && platform !== 'ios' && platform !== 'android') return reply({ content: [{ type: 'text', text: 'platform must be ios or android, or omitted.' }], isError: true });
+        const checks = CHECKS.filter((c) => !platform || c.platform === 'both' || c.platform === platform);
+        return reply({ content: [{ type: 'text', text: formatChecks(platform) }], structuredContent: { checks }, isError: false });
+      }
       if (p.name !== TOOL.name) return fail(-32602, `Unknown tool: ${p.name}`);
       const path = p.arguments && p.arguments.path;
       if (typeof path !== 'string' || !path.trim()) return reply({ content: [{ type: 'text', text: 'path is required: the absolute path to the app project folder.' }], isError: true });
@@ -1830,7 +1890,8 @@ function serveMcp() {
 // CLI
 // ---------------------------------------------------------------------------
 const USAGE = `Usage: node precheck.mjs [projectDir] [--json | --markdown | --annotations] [--fail-on blocker|warning|never]
-       node precheck.mjs --mcp      (stdio MCP server, tool: precheck_app)
+       node precheck.mjs --mcp      (stdio MCP server, tools: precheck_app, list_checks)
+       node precheck.mjs --list-checks   (every check, its platform and its source)
 
 Checks a mobile app project for common App Store and Google Play rejection
 causes. Local and read-only: no account, no network, project code is never run.
@@ -1948,6 +2009,7 @@ function main(argv) {
   if (argv.includes('--mcp')) return serveMcp();
   if (argv.includes('--help') || argv.includes('-h')) { console.log(USAGE); return; }
   if (argv.includes('--version')) { console.log(VERSION); return; }
+  if (argv.includes('--list-checks')) { console.log(formatChecks()); return; }
   const args = parseArgs(argv);
   if (args.error) { console.error(`${args.error}\n\n${USAGE}`); process.exitCode = 2; return; }
   let r;

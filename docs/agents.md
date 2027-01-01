@@ -18,8 +18,10 @@ supports. The skill is `plugins/mavenhandle/skills/app-store-precheck/` in this 
 
 ## As a local MCP server
 
-`--mcp` starts a stdio MCP server with one read-only tool, `precheck_app`
-(`{ "path": "<absolute folder>" }`). It returns the same findings as `--json`.
+`--mcp` starts a stdio MCP server with two read-only tools. `precheck_app`
+(`{ "path": "<absolute folder>" }`) returns the same findings as `--json`.
+`list_checks` (optional `{ "platform": "ios" | "android" }`) lists every check with its
+platform, usual severity and the guideline it is based on, the same list as `--list-checks`.
 
 From npm, no download step:
 
