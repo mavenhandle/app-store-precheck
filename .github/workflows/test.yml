@@ -26,5 +26,18 @@ jobs:
         with:
           path: plugins/mavenhandle/skills/app-store-precheck/test/fixtures/expo-camera-default
           fail-on: blocker
+          sarif-file: ${{ runner.temp }}/precheck.sarif
       - name: Check its outputs
         run: test "${{ steps.precheck.outputs.blockers }}" = "0" && test "${{ steps.precheck.outputs.warnings }}" -ge 1
+      - name: Check the SARIF file
+        env:
+          SARIF: ${{ runner.temp }}/precheck.sarif
+        run: |
+          node -e '
+            const s = JSON.parse(require("fs").readFileSync(process.env.SARIF, "utf8"));
+            const r = s.runs[0].results;
+            if (s.version !== "2.1.0" || !r.length) throw new Error("bad SARIF");
+            const uri = r[0].locations[0].physicalLocation.artifactLocation.uri;
+            if (!require("fs").existsSync(uri)) throw new Error("location is not a workspace path: " + uri);
+            console.log(r.length + " results, first at " + uri);
+          '

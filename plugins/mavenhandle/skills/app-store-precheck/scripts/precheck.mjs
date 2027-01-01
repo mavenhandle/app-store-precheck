@@ -13,7 +13,7 @@ import { readdirSync, readFileSync, statSync, lstatSync, realpathSync } from 'no
 import { join, relative, resolve, basename, extname, sep } from 'node:path';
 import { pathToFileURL, fileURLToPath } from 'node:url';
 
-export const VERSION = '1.8.8';
+export const VERSION = '1.8.9';
 export const MORE_URL = 'https://mavenhandle.com';
 // What these local file checks do not look at; said once, in the closing line.
 export const NOT_COVERED = Object.freeze([
@@ -1238,7 +1238,7 @@ function checkApp(root, view, { now, isTracked, workspaces }) {
         : 'No PrivacyInfo.xcprivacy in the project.',
       why: used.length
         ? "Apple: since May 1, 2024, apps that don't describe their use of required reason API in their privacy manifest aren't accepted by App Store Connect."
-        : 'App Store Connect refuses uploads whose required-reason API use is not declared in a privacy manifest, and most frameworks and SDKs touch at least UserDefaults.',
+        : "Apple's documentation says App Store Connect does not accept apps whose required-reason API use is undeclared; for an app's own code this has often arrived as an ITMS-91053 warning email instead. Most frameworks and SDKs touch at least UserDefaults.",
       fix: 'In Xcode: File > New > File > App Privacy, add it to the app target, and declare each NSPrivacyAccessedAPIType your code uses with an approved reason.',
       guideline: 'Apple privacy manifest (required reason API)',
       ref: RRA_DOC,
@@ -1274,7 +1274,7 @@ function checkApp(root, view, { now, isTracked, workspaces }) {
         ? (aggregated
           ? `Expo SDK ${sdk} generates the iOS project with React Native's privacy manifest aggregation on, which copies these libraries' declarations into the app's PrivacyInfo.xcprivacy at pod install. Expo's docs still warn that Apple does not correctly parse every manifest shipped by static CocoaPods dependencies.`
           : `${sdk != null ? `Expo SDK ${sdk}` : 'This Expo SDK'} does not aggregate library privacy manifests into the app's, and Expo's docs say Apple does not correctly parse every manifest shipped by static CocoaPods dependencies, so App Store Connect can report the categories as undeclared (ITMS-91053).`)
-        : 'Expo writes PrivacyInfo.xcprivacy at prebuild. If your own native code or a library without its own manifest uses a required-reason API, App Store Connect refuses the upload.',
+        : 'Expo writes PrivacyInfo.xcprivacy at prebuild. If your own native code or a library without its own manifest uses a required-reason API and it is not declared, App Store Connect reports it (ITMS-91053); Apple says such apps are not accepted.',
       fix: libs.length
         ? `${aggregated ? 'If App Store Connect emails a missing API declaration (ITMS-91053), add' : 'Add'} ${cats.join(', ')} with the reason codes from each library's PrivacyInfo.xcprivacy under expo.ios.privacyManifests.NSPrivacyAccessedAPITypes.`
         : 'If App Store Connect reports a missing API declaration (ITMS-91053), add the category under expo.ios.privacyManifests.NSPrivacyAccessedAPITypes.',
@@ -1758,6 +1758,109 @@ export function formatReport(r, { color = false, star = false } = {}) {
 }
 
 // ---------------------------------------------------------------------------
+// SARIF 2.1.0, for GitHub code scanning (upload with github/codeql-action/upload-sarif)
+// ---------------------------------------------------------------------------
+const SARIF_LEVEL = Object.freeze({ blocker: 'error', warning: 'warning', info: 'note' });
+const RULES_DOC = 'https://github.com/mavenhandle/app-store-precheck/blob/main/docs/rules.md';
+
+/**
+ * One SARIF run: every check in CHECKS as a rule, every finding that names a file in the
+ * project as a result. Code scanning needs a file location, so findings about something
+ * outside the project, like "(App Store Connect)", are left out and counted in
+ * `properties.findingsWithoutFile`. `base` works as in formatAnnotations.
+ */
+export function formatSarif(r, { base = '' } = {}) {
+  const prefix = base && base !== '.' ? `${base.split(sep).join('/').replace(/\/+$/, '')}/` : '';
+  const ruleIndex = new Map(CHECKS.map((c, i) => [c.id, i]));
+  const results = [];
+  let withoutFile = 0;
+  for (const f of r.findings) {
+    if (!f.file || f.file.startsWith('(')) { withoutFile++; continue; }
+    const region = f.line ? { region: { startLine: Number(f.line) } } : {};
+    const result = {
+      ruleId: f.id,
+      level: SARIF_LEVEL[f.severity] || 'note',
+      message: { text: `${f.what}\nWhy: ${f.why}\nFix: ${f.fix}` },
+      locations: [{ physicalLocation: { artifactLocation: { uri: prefix + f.file, uriBaseId: '%SRCROOT%' }, ...region } }],
+      properties: { severity: f.severity, guideline: f.guideline || null, app: f.app || null },
+    };
+    if (ruleIndex.has(f.id)) result.ruleIndex = ruleIndex.get(f.id);
+    results.push(result);
+  }
+  return {
+    $schema: 'https://json.schemastore.org/sarif-2.1.0.json',
+    version: '2.1.0',
+    runs: [{
+      tool: {
+        driver: {
+          name: 'app-store-precheck',
+          version: VERSION,
+          semanticVersion: VERSION,
+          informationUri: 'https://github.com/mavenhandle/app-store-precheck',
+          rules: CHECKS.map((c) => ({
+            id: c.id,
+            shortDescription: { text: c.summary },
+            fullDescription: { text: `${c.summary} Based on: ${c.basis}.` },
+            helpUri: RULES_DOC,
+            help: { text: `${c.summary} Based on: ${c.basis}. A finding is a risk to look at, not a prediction of what App Review or Google Play will decide.` },
+            defaultConfiguration: { level: SARIF_LEVEL[c.severity] },
+            properties: { tags: ['app-store', c.platform] },
+          })),
+        },
+      },
+      results,
+      properties: { findingsWithoutFile: withoutFile, summary: r.summary },
+    }],
+  };
+}
+
+// ---------------------------------------------------------------------------
+// Fix prompts: one paste-ready instruction per finding, for an AI app builder
+// (Lovable, Bolt, Replit, v0, FlutterFlow, Cursor) whose chat edits the code.
+// ---------------------------------------------------------------------------
+/**
+ * Findings whose fix is the user's own decision or an action outside the code. A builder
+ * must not make these calls, so they get no prompt and are listed for the user instead.
+ */
+export const DECISION_CHECKS = Object.freeze({
+  'export-compliance-key-missing': 'a legal answer about the encryption in your app; choose the value yourself',
+  'third-party-login-without-alternative': 'whether one of Apple 4.8\'s exceptions applies to your app',
+  'external-payments-without-iap': 'whether anything digital is sold in the app (physical goods and services must not use in-app purchase)',
+  'play-restricted-permission': 'whether you keep the permission and fill in the Play Console declaration, or remove it',
+  'signing-material-committed': 'rotating the committed keys; never paste key files or passwords into a chat',
+  'asc-age-rating-questions': 'answering the questions in App Store Connect',
+});
+
+export function fixPrompt(f) {
+  const where = f.file && !f.file.startsWith('(') ? ` The file is \`${f.file}\`${f.line ? `, line ${f.line}` : ''}.` : '';
+  return [
+    `Fix one App Store / Google Play review problem in this app.${where}`,
+    `Problem: ${f.what}`,
+    `Why it matters: ${f.why}`,
+    `What to change: ${f.fix}`,
+    'Change only what this needs and keep every feature working. If the fix needs information you do not have, such as what the app does with a permission, ask me instead of guessing. Afterwards, tell me which files you changed.',
+  ].join('\n');
+}
+
+/** Blockers and warnings as prompts, decisions listed apart, info left out. */
+export function formatFixPrompts(r) {
+  const actionable = r.findings.filter((f) => f.severity === 'blocker' || f.severity === 'warning');
+  const prompts = actionable.filter((f) => !DECISION_CHECKS[f.id]);
+  const decisions = actionable.filter((f) => DECISION_CHECKS[f.id]);
+  const lines = [];
+  if (!actionable.length) return 'No blockers or warnings, so there is nothing to fix. A clean run is not a promise of approval.';
+  lines.push(`${prompts.length} fix prompt${prompts.length === 1 ? '' : 's'}. Paste one at a time into your app builder's chat, check the change, then run the check again.`);
+  prompts.forEach((f, i) => {
+    lines.push('', `--- Prompt ${i + 1} of ${prompts.length}: ${f.severity} ${f.id}${f.app && f.app !== '.' ? ` (${f.app})` : ''} ---`, fixPrompt(f));
+  });
+  if (decisions.length) {
+    lines.push('', `Not a prompt: ${decisions.length} finding${decisions.length === 1 ? ' needs' : 's need'} your own decision first.`);
+    for (const f of decisions) lines.push(`- ${f.id}${f.file && !f.file.startsWith('(') ? ` (${f.file})` : ''}: ${DECISION_CHECKS[f.id]}. ${f.fix}`);
+  }
+  return lines.join('\n');
+}
+
+// ---------------------------------------------------------------------------
 // Check catalog: every check this scanner can report. docs/rules.md is the longer,
 // more careful statement; a test pins that both list the same ids as the code.
 // ---------------------------------------------------------------------------
@@ -1889,7 +1992,7 @@ function serveMcp() {
 // ---------------------------------------------------------------------------
 // CLI
 // ---------------------------------------------------------------------------
-const USAGE = `Usage: node precheck.mjs [projectDir] [--json | --markdown | --annotations] [--fail-on blocker|warning|never]
+const USAGE = `Usage: node precheck.mjs [projectDir] [--json | --markdown | --annotations | --sarif | --fix-prompts] [--fail-on blocker|warning|never]
        node precheck.mjs --mcp      (stdio MCP server, tools: precheck_app, list_checks)
        node precheck.mjs --list-checks   (every check, its platform and its source)
 
@@ -1897,6 +2000,8 @@ Checks a mobile app project for common App Store and Google Play rejection
 causes. Local and read-only: no account, no network, project code is never run.
 --markdown prints a Markdown report (for a CI job summary).
 --annotations prints GitHub Actions annotations (blockers as errors, warnings as warnings).
+--sarif prints SARIF 2.1.0 for GitHub code scanning.
+--fix-prompts prints one prompt per finding to paste into an AI app builder's chat.
 Colour: on a terminal only; FORCE_COLOR=1 keeps it when piped, NO_COLOR turns it off.
 Exit code: 0 nothing at or above --fail-on (default: blocker), 1 found,
 2 usage error.`;
@@ -1911,12 +2016,14 @@ export function exitCodeFor(r, failOn = 'blocker') {
 }
 
 export function parseArgs(argv) {
-  const out = { json: false, markdown: false, annotations: false, failOn: 'blocker', dirs: [], error: null };
+  const out = { json: false, markdown: false, annotations: false, sarif: false, fixPrompts: false, failOn: 'blocker', dirs: [], error: null };
   for (let i = 0; i < argv.length; i++) {
     const a = argv[i];
     if (a === '--json') out.json = true;
     else if (a === '--markdown') out.markdown = true;
     else if (a === '--annotations') out.annotations = true;
+    else if (a === '--sarif') out.sarif = true;
+    else if (a === '--fix-prompts') out.fixPrompts = true;
     else if (a === '--fail-on' || a.startsWith('--fail-on=')) {
       const v = a === '--fail-on' ? argv[++i] : a.slice('--fail-on='.length);
       if (!FAIL_ON.includes(v)) out.error = `--fail-on must be one of ${FAIL_ON.join(', ')}`;
@@ -1924,7 +2031,7 @@ export function parseArgs(argv) {
     } else if (a.startsWith('-')) out.error = `Unknown option ${a}`;
     else out.dirs.push(a);
   }
-  if ([out.json, out.markdown, out.annotations].filter(Boolean).length > 1) out.error = 'Use only one of --json, --markdown and --annotations';
+  if ([out.json, out.markdown, out.annotations, out.sarif, out.fixPrompts].filter(Boolean).length > 1) out.error = 'Use only one of --json, --markdown, --annotations, --sarif and --fix-prompts';
   if (out.dirs.length > 1) out.error = 'Give one project folder';
   return out;
 }
@@ -2018,6 +2125,8 @@ function main(argv) {
   if (args.json) console.log(JSON.stringify(r, null, 2));
   else if (args.markdown) console.log(formatMarkdown(r));
   else if (args.annotations) { const out = formatAnnotations(r, { base: relative(process.cwd(), r.root) }); if (out) console.log(out); }
+  else if (args.sarif) console.log(JSON.stringify(formatSarif(r, { base: relative(process.cwd(), r.root) }), null, 2));
+  else if (args.fixPrompts) console.log(formatFixPrompts(r));
   else console.log(formatReport(r, { color: useColor(process.stdout.isTTY, process.env), star: true }));
   process.exitCode = exitCodeFor(r, args.failOn);
 }

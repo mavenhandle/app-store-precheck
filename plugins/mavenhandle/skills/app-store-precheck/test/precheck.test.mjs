@@ -8,7 +8,7 @@ import { join, dirname } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import {
   runPrecheck, parsePlist, capacitorServerUrl, stripJsComments, handleMcpMessage, formatReport, formatMarkdown, PLAY_TARGET_API,
-  utmMedium, moreInfo, closingLine, parseArgs, exitCodeFor, expoSdkMajor, VERSION, discoverApps, parseGitIndex, STAR_LINE, isSampleApp, cameraAudioOff, formatAnnotations, CHECKS, formatChecks } from '../scripts/precheck.mjs';
+  utmMedium, moreInfo, closingLine, parseArgs, exitCodeFor, expoSdkMajor, VERSION, discoverApps, parseGitIndex, STAR_LINE, isSampleApp, cameraAudioOff, formatAnnotations, CHECKS, formatChecks, formatSarif, formatFixPrompts, fixPrompt, DECISION_CHECKS } from '../scripts/precheck.mjs';
 
 const here = dirname(fileURLToPath(import.meta.url));
 const fixtures = join(here, 'fixtures');
@@ -1235,4 +1235,52 @@ test('judgement checklist: dated sources, only known Apple anchors, no outcome p
   assert.deepEqual(used.filter((a) => !VERIFIED.includes(a)), [], 'every Apple anchor was verified on the live page');
   assert.doesNotMatch(list, /\bwill be (approved|accepted)\b|\bguarantee/i);
   for (const h of ['## 1. Every submission', '## 2. Accounts and login', '## 3. Personal data', '## 4. By kind of app']) assert.ok(list.includes(h), h);
+});
+
+// --- SARIF and fix prompts -------------------------------------------------------
+
+test('SARIF: 2.1.0 shape, every check a rule, levels mapped, paths from the workspace, fileless findings counted', () => {
+  const r = runPrecheck(join(fixtures, 'capacitor-bad'));
+  const sarif = formatSarif(r, { base: 'apps/mobile' });
+  assert.equal(sarif.version, '2.1.0');
+  const run = sarif.runs[0];
+  assert.deepEqual(run.tool.driver.rules.map((x) => x.id), CHECKS.map((c) => c.id));
+  assert.equal(run.tool.driver.version, VERSION);
+  const withFile = r.findings.filter((f) => f.file && !f.file.startsWith('('));
+  assert.equal(run.results.length, withFile.length);
+  assert.equal(run.properties.findingsWithoutFile, r.findings.length - withFile.length);
+  assert.ok(run.properties.findingsWithoutFile >= 1, 'the fixture has an App Store Connect finding');
+  const level = { blocker: 'error', warning: 'warning', info: 'note' };
+  run.results.forEach((res, i) => {
+    assert.equal(res.ruleId, withFile[i].id);
+    assert.equal(res.level, level[withFile[i].severity]);
+    assert.equal(run.tool.driver.rules[res.ruleIndex].id, res.ruleId);
+    assert.equal(res.locations[0].physicalLocation.artifactLocation.uri, `apps/mobile/${withFile[i].file}`);
+    assert.match(res.message.text, /\nFix: /);
+  });
+  assert.equal(formatSarif(r, { base: '.' }).runs[0].results[0].locations[0].physicalLocation.artifactLocation.uri, withFile[0].file);
+  const withLine = formatSarif({ findings: [{ id: 'dev-host-in-shipped-code', severity: 'warning', file: 'src/api.ts', line: 12, what: 'w', why: 'y', fix: 'f' }], summary: {} });
+  assert.deepEqual(withLine.runs[0].results[0].locations[0].physicalLocation.region, { startLine: 12 });
+  const cli = spawnSync(process.execPath, [join(here, '..', 'scripts', 'precheck.mjs'), join(fixtures, 'capacitor-bad'), '--sarif', '--fail-on', 'never'], { encoding: 'utf8' });
+  assert.equal(cli.status, 0);
+  assert.equal(JSON.parse(cli.stdout).runs[0].results.length, withFile.length);
+});
+
+test('fix prompts: blockers and warnings only, decisions kept out of prompts, one self-contained prompt each', () => {
+  for (const id of Object.keys(DECISION_CHECKS)) assert.ok(CHECKS.some((c) => c.id === id), `${id} is a real check`);
+  const r = runPrecheck(join(fixtures, 'capacitor-bad'));
+  const out = formatFixPrompts(r);
+  const actionable = r.findings.filter((f) => f.severity !== 'info');
+  const prompted = actionable.filter((f) => !DECISION_CHECKS[f.id]);
+  assert.match(out, new RegExp(`^${prompted.length} fix prompts?\\.`));
+  assert.equal((out.match(/^--- Prompt \d+ of /gm) || []).length, prompted.length);
+  for (const f of r.findings.filter((x) => x.severity === 'info')) assert.ok(!out.includes(`info ${f.id}`), `info ${f.id} gets no prompt`);
+  const p = fixPrompt(prompted[0]);
+  for (const part of ['Problem: ', 'Why it matters: ', 'What to change: ', 'ask me instead of guessing']) assert.ok(p.includes(part), part);
+  assert.ok(p.includes(`The file is \`${prompted[0].file}\``));
+  const decided = formatFixPrompts({ findings: [{ id: 'external-payments-without-iap', severity: 'warning', file: 'package.json', what: 'w', why: 'y', fix: 'Confirm nothing digital is sold.' }] });
+  assert.match(decided, /^0 fix prompts\./);
+  assert.match(decided, /1 finding needs your own decision first\.\n- external-payments-without-iap \(package\.json\): whether anything digital/);
+  assert.match(formatFixPrompts({ findings: [{ id: 'asc-age-rating-questions', severity: 'info', file: '(App Store Connect)', what: 'w', why: 'y', fix: 'f' }] }), /^No blockers or warnings/);
+  assert.doesNotMatch(out, /will be approved/);
 });

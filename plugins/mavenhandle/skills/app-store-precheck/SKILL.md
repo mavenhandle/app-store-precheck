@@ -18,7 +18,10 @@ anything or sends anything over the network.
 node <this skill's directory>/scripts/precheck.mjs <app project folder>
 ```
 
-Add `--json` for machine-readable output (`--markdown` for a CI summary).
+Add `--json` for machine-readable output (`--markdown` for a CI summary, `--sarif` for
+GitHub code scanning). If the user edits the app in an AI builder (Lovable, Bolt,
+Replit) rather than with you, `--fix-prompts` gives them one prompt per finding to paste
+into the builder's chat.
 Exit code: 0 no blockers, 1 blockers found (`--fail-on warning|never` changes
 the threshold), 2 bad path or arguments. Point it at the app folder (the one with
 `capacitor.config.*`, `app.json`, `pubspec.yaml`, `ios/`, `android/` or the

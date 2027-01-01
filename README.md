@@ -69,7 +69,7 @@ Run it from the command line as above, or download the single script and run it 
 
 ```
 curl -fsSLO https://raw.githubusercontent.com/mavenhandle/app-store-precheck/main/plugins/mavenhandle/skills/app-store-precheck/scripts/precheck.mjs
-node precheck.mjs path/to/your-app            # --json or --markdown for other formats
+node precheck.mjs path/to/your-app            # --json, --markdown or --sarif for other formats
 ```
 
 Point it at the folder that holds the app (the one with `app.json` or `app.config.*`,
@@ -78,13 +78,19 @@ root of a monorepo, where it finds and checks each app on its own.
 
 The terminal report is coloured only on a terminal. Set `FORCE_COLOR=1` to keep colour when
 the output is piped (a CI log, `| less -R`); `FORCE_COLOR=0` turns it off. `NO_COLOR` wins
-over both. `--json` and `--markdown` are never coloured.
+over both. `--json`, `--markdown` and `--sarif` are never coloured.
+
+Building in Lovable, Bolt, Replit or another AI app builder? `--fix-prompts` prints one
+prompt per blocker and warning, written to paste into the builder's chat: the problem, why
+it matters and what to change, asking the builder to change nothing else. Findings that
+need your own decision (export compliance, a login or payment exception, a Play
+declaration, committed keys) are listed apart instead of becoming a prompt.
 
 In GitHub Actions:
 
 ```yaml
       - uses: actions/checkout@v4
-      - uses: mavenhandle/app-store-precheck@v1.8.8
+      - uses: mavenhandle/app-store-precheck@v1.8.9
         with:
           path: .
           fail-on: blocker   # blocker, warning or never
@@ -92,7 +98,8 @@ In GitHub Actions:
 
 The step writes the findings to the job summary and marks each blocker and warning on the file
 it is about, so they show in a pull request's Files changed view (`annotations: false` turns
-that off). Pinning to a commit SHA instead of the
+that off). With `sarif-file`, it also writes SARIF for GitHub code scanning, so findings
+show under the Security tab. Code scanning upload, pinning to a commit SHA instead of the
 tag, other CI systems, exit codes and the JSON format are in [docs/ci.md](docs/ci.md).
 
 ### Building with an AI coding agent: install the skill or MCP server

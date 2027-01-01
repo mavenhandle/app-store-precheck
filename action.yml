@@ -17,6 +17,10 @@ inputs:
     description: "Show each blocker and warning as an annotation on the file it is about, in the pull request's Files changed view: true or false."
     required: false
     default: 'true'
+  sarif-file:
+    description: "Also write the findings as SARIF 2.1.0 to this path, for github/codeql-action/upload-sarif. Empty: no file."
+    required: false
+    default: ''
 outputs:
   blockers:
     description: Number of blockers found.
@@ -38,6 +42,7 @@ runs:
         PRECHECK_PATH: ${{ inputs.path }}
         PRECHECK_FAIL_ON: ${{ inputs.fail-on }}
         PRECHECK_ANNOTATIONS: ${{ inputs.annotations }}
+        PRECHECK_SARIF: ${{ inputs.sarif-file }}
         PRECHECK_UTM_MEDIUM: action
         PRECHECK_SCRIPT: ${{ github.action_path }}/plugins/mavenhandle/skills/app-store-precheck/scripts/precheck.mjs
       run: |
@@ -47,6 +52,7 @@ runs:
         if [ "$code" -ne 0 ]; then exit "$code"; fi
         if [ "$PRECHECK_ANNOTATIONS" != "false" ]; then node "$PRECHECK_SCRIPT" "$PRECHECK_PATH" --annotations --fail-on never; fi
         node "$PRECHECK_SCRIPT" "$PRECHECK_PATH" --markdown --fail-on never >> "$GITHUB_STEP_SUMMARY"
+        if [ -n "$PRECHECK_SARIF" ]; then node "$PRECHECK_SCRIPT" "$PRECHECK_PATH" --sarif --fail-on never > "$PRECHECK_SARIF" || exit 2; fi
         node "$PRECHECK_SCRIPT" "$PRECHECK_PATH" --json --fail-on "$PRECHECK_FAIL_ON" > "$RUNNER_TEMP/precheck.json"
         code=$?
         node -e 'const r = JSON.parse(require("fs").readFileSync(process.argv[1], "utf8")); console.log(`blockers=${r.summary.blockers}`); console.log(`warnings=${r.summary.warnings}`);' "$RUNNER_TEMP/precheck.json" >> "$GITHUB_OUTPUT"

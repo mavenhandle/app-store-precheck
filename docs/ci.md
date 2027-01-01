@@ -13,7 +13,7 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
-      - uses: mavenhandle/app-store-precheck@v1.8.8
+      - uses: mavenhandle/app-store-precheck@v1.8.9
         with:
           path: .            # the app folder, or a monorepo root
           fail-on: blocker   # blocker, warning or never
@@ -32,6 +32,40 @@ same lines.
 
 Outputs: `blockers` and `warnings` (counts), for example
 `${{ steps.<step id>.outputs.blockers }}`.
+
+### Code scanning (SARIF)
+
+Set `sarif-file` and upload it, and the findings appear under the repository's Security tab
+as code scanning alerts, with their history across commits and on pull requests:
+
+```yaml
+name: app-store-precheck
+on: [push, pull_request]
+permissions:
+  contents: read
+  security-events: write   # needed by upload-sarif
+jobs:
+  precheck:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: mavenhandle/app-store-precheck@v1.8.9
+        with:
+          fail-on: never           # let code scanning report instead of failing the job
+          sarif-file: precheck.sarif
+      - uses: github/codeql-action/upload-sarif@v4
+        if: always()
+        with:
+          sarif_file: precheck.sarif
+          category: app-store-precheck
+```
+
+Code scanning is free on public repositories; private ones need GitHub Advanced Security
+(GitHub Code Security). Blockers become errors, warnings become warnings and info becomes
+notes. Code scanning needs a file to attach an alert to, so findings about App Store
+Connect or Play Console are left out of the SARIF file and counted in
+`runs[0].properties.findingsWithoutFile`; the job summary still lists them. Outside the
+Action, `--sarif` prints the same file.
 
 ## Any other CI
 
