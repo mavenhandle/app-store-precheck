@@ -8,7 +8,7 @@ import { join, dirname } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import {
   runPrecheck, parsePlist, capacitorServerUrl, stripJsComments, handleMcpMessage, formatReport, formatMarkdown, PLAY_TARGET_API,
-  utmMedium, moreInfo, closingLine, parseArgs, exitCodeFor, expoSdkMajor, VERSION, discoverApps, parseGitIndex, STAR_LINE, isSampleApp, cameraAudioOff, formatAnnotations, CHECKS, formatChecks, formatSarif, formatFixPrompts, fixPrompt, DECISION_CHECKS } from '../scripts/precheck.mjs';
+  utmMedium, moreInfo, closingLine, parseArgs, exitCodeFor, expoSdkMajor, VERSION, discoverApps, parseGitIndex, STAR_LINE, isSampleApp, cameraAudioOff, formatAnnotations, CHECKS, formatChecks, formatSarif, formatFixPrompts, fixPrompt, DECISION_CHECKS, METADATA_LIMITS } from '../scripts/precheck.mjs';
 
 const here = dirname(fileURLToPath(import.meta.url));
 const fixtures = join(here, 'fixtures');
@@ -1283,4 +1283,61 @@ test('fix prompts: blockers and warnings only, decisions kept out of prompts, on
   assert.match(decided, /1 finding needs your own decision first\.\n- external-payments-without-iap \(package\.json\): whether anything digital/);
   assert.match(formatFixPrompts({ findings: [{ id: 'asc-age-rating-questions', severity: 'info', file: '(App Store Connect)', what: 'w', why: 'y', fix: 'f' }] }), /^No blockers or warnings/);
   assert.doesNotMatch(out, /will be approved/);
+});
+
+test('store listing text in fastlane/metadata: limits, 2.3.10/2.3.8/2.3.7 wording, Play title policy, clean text quiet', () => {
+  const rn = { 'package.json': JSON.stringify({ name: 'a', dependencies: { 'react-native': '0.79.0' } }) };
+  const bad = project({
+    ...rn,
+    'fastlane/metadata/en-US/name.txt': 'Snap Notes - Best Notes App $0.99\n',
+    'fastlane/metadata/en-US/subtitle.txt': 'Notes for kids and families\n',
+    'fastlane/metadata/en-US/keywords.txt': 'notes,ai,memo,journal\n',
+    'fastlane/metadata/en-US/description.txt': 'Write fast.\n<b>Also on Android!</b>\n',
+    'fastlane/metadata/de-DE/promotional_text.txt': 'ü'.repeat(171),
+    'fastlane/metadata/review_information/notes.txt': 'The Android build is separate. ' + 'é'.repeat(2001),
+    'fastlane/metadata/android/en-US/title.txt': 'SNAP NOTES #1 📝\n',
+    'fastlane/metadata/android/en-US/short_description.txt': 'x'.repeat(81),
+  });
+  const r = runPrecheck(bad, { now: AFTER_DUE });
+  const f = (id, file) => r.findings.filter((x) => x.id === id && (!file || x.file.endsWith(file)));
+  // Over-limit fields: name 34 chars, promo 171 chars, review notes 4002 bytes (2001 chars), Play short 81.
+  const len = f('store-metadata-length').map((x) => x.file.split('/').slice(-2).join('/')).sort();
+  assert.deepEqual(len, ['de-DE/promotional_text.txt', 'en-US/name.txt', 'en-US/short_description.txt', 'review_information/notes.txt']);
+  assert.ok(f('store-metadata-length').every((x) => x.severity === 'blocker'));
+  assert.match(f('store-metadata-length', 'notes.txt')[0].what, /4033 bytes/);
+  assert.equal(f('store-metadata-other-platform').length, 1);
+  assert.equal(f('store-metadata-other-platform')[0].line, 2);
+  assert.equal(f('store-metadata-kids-terms').length, 1);
+  assert.equal(f('store-metadata-price-or-ranking', 'en-US/name.txt').length, 1);
+  assert.equal(f('store-metadata-price-or-ranking', 'title.txt').length, 1);
+  assert.match(f('store-metadata-keywords')[0].what, /"ai"/);
+  assert.equal(f('store-metadata-format', 'description.txt').length, 1);
+  assert.match(f('store-metadata-format', 'title.txt')[0].what, /emoji and is in ALL CAPS/);
+  // Every new id is in the catalog; the kids finding is a decision, so no fix prompt.
+  for (const x of r.findings.filter((y) => y.id.startsWith('store-metadata-'))) assert.ok(CHECKS.some((c) => c.id === x.id), x.id);
+  const fp = formatFixPrompts(r);
+  assert.ok(!/--- Prompt \d+ of \d+: warning store-metadata-kids-terms/.test(fp));
+  assert.match(fp, /- store-metadata-kids-terms \(fastlane\/metadata\/en-US\/subtitle\.txt\): whether the app is in the Kids Category/);
+  assert.match(fp, /--- Prompt \d+ of \d+: blocker store-metadata-length/);
+  rmSync(bad, { recursive: true, force: true });
+
+  const good = project({
+    ...rn,
+    'fastlane/metadata/en-US/name.txt': 'Snap Notes',
+    'fastlane/metadata/en-US/subtitle.txt': 'Quick notes for families',
+    'fastlane/metadata/en-US/keywords.txt': 'notes,memo,journal,writing',
+    'fastlane/metadata/en-US/description.txt': 'Write fast. Android-free zone? No: this text names no store.'.replace('Android-free zone? No: ', ''),
+    'fastlane/metadata/en-US/release_notes.txt': 'Fixed a crash on iPad.',
+    'fastlane/metadata/android/en-US/title.txt': 'Snap Notes',
+    'fastlane/metadata/android/en-US/full_description.txt': 'Works on Android and Google Play.',
+    'fastlane/metadata/android/en-US/changelogs/100.txt': 'x'.repeat(900),
+  });
+  const g = runPrecheck(good, { now: AFTER_DUE });
+  assert.deepEqual(g.findings.filter((x) => x.id.startsWith('store-metadata-')), []);
+  rmSync(good, { recursive: true, force: true });
+
+  // Limits are the documented ones.
+  assert.equal(METADATA_LIMITS.ios['name.txt'].max, 30);
+  assert.equal(METADATA_LIMITS.ios['keywords.txt'].max, 100);
+  assert.equal(METADATA_LIMITS.android['short_description.txt'].max, 80);
 });

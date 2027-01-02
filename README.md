@@ -50,7 +50,7 @@ INFO     export-compliance-key-missing  ios/App/App/Info.plist
   ...
 3 blockers, 4 warnings, 2 info. Ran locally on 8 files; nothing was uploaded.
 Found this useful? Star it so other app developers find it: https://github.com/mavenhandle/app-store-precheck
-Not checked here: App Store privacy labels and the Play Data safety form; store listing and metadata; deeper code paths and third-party SDK behaviour. MavenHandle's full scan goes further: https://mavenhandle.com/?utm_source=precheck&utm_medium=cli
+Not checked here: App Store privacy labels and the Play Data safety form; screenshots and store listing text that is not in the repository; deeper code paths and third-party SDK behaviour. MavenHandle's full scan goes further: https://mavenhandle.com/?utm_source=precheck&utm_medium=cli
 ```
 
 Supports Expo, React Native, Capacitor, Cordova, Flutter, native iOS and Android. No
@@ -90,7 +90,7 @@ In GitHub Actions:
 
 ```yaml
       - uses: actions/checkout@v4
-      - uses: mavenhandle/app-store-precheck@v1.8.9
+      - uses: mavenhandle/app-store-precheck@v1.8.10
         with:
           path: .
           fail-on: blocker   # blocker, warning or never
@@ -143,7 +143,10 @@ subscriptions without terms; account creation without account deletion (5.1.1(v)
 development hosts in shipped code; iPad orientations; export compliance and age-rating
 questions. On Android: components missing `android:exported`, the Play target API level,
 restricted permissions that need a Play Console declaration, and debuggable release
-builds. On both: signing keys committed to git.
+builds. On both: signing keys committed to git, and store listing text kept as fastlane
+metadata (`fastlane/metadata/`): fields over the App Store Connect or Play Console limit,
+other platforms named in App Store text (2.3.10), "for kids" outside the Kids Category
+(2.3.8), prices or ranking claims in the name or title (2.3.7, Play Metadata policy).
 
 Every check, its severity rules and its Apple or Google source are in
 [docs/rules.md](docs/rules.md); `npx -y @mavenhandle/app-store-precheck --list-checks` prints
@@ -162,8 +165,8 @@ Static analysis of project files cannot establish:
 - whether a guideline exception applies to your app (4.8 login exceptions, physical goods
   under 3.1.3(e))
 - what the app does at run time, including what third-party SDKs collect or send
-- App Store privacy labels, the Google Play Data safety form, and the store listing and
-  metadata
+- App Store privacy labels, the Google Play Data safety form, screenshots, and any store
+  listing text that lives only in App Store Connect or Play Console
 - reviewer judgement: design, completeness, content and business model calls (4.0, 4.2,
   2.1 and similar)
 

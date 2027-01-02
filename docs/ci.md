@@ -13,7 +13,7 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
-      - uses: mavenhandle/app-store-precheck@v1.8.9
+      - uses: mavenhandle/app-store-precheck@v1.8.10
         with:
           path: .            # the app folder, or a monorepo root
           fail-on: blocker   # blocker, warning or never
@@ -49,7 +49,7 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
-      - uses: mavenhandle/app-store-precheck@v1.8.9
+      - uses: mavenhandle/app-store-precheck@v1.8.10
         with:
           fail-on: never           # let code scanning report instead of failing the job
           sarif-file: precheck.sarif

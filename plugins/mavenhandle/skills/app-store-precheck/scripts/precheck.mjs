@@ -13,12 +13,12 @@ import { readdirSync, readFileSync, statSync, lstatSync, realpathSync } from 'no
 import { join, relative, resolve, basename, extname, sep } from 'node:path';
 import { pathToFileURL, fileURLToPath } from 'node:url';
 
-export const VERSION = '1.8.9';
+export const VERSION = '1.8.10';
 export const MORE_URL = 'https://mavenhandle.com';
 // What these local file checks do not look at; said once, in the closing line.
 export const NOT_COVERED = Object.freeze([
   'App Store privacy labels and the Play Data safety form',
-  'store listing and metadata',
+  'screenshots and store listing text that is not in the repository',
   'deeper code paths and third-party SDK behaviour',
 ]);
 const UTM_MEDIUMS = new Set(['cli', 'mcp', 'skill', 'action']);
@@ -102,6 +102,40 @@ const GUIDELINES_URL = 'https://developer.apple.com/app-store/review/guidelines/
 const ATS_DOC = 'https://developer.apple.com/documentation/bundleresources/information-property-list/nsapptransportsecurity/nsallowsarbitraryloads';
 const RRA_DOC = 'https://developer.apple.com/documentation/bundleresources/describing-use-of-required-reason-api';
 const ENC_DOC = 'https://developer.apple.com/documentation/bundleresources/information-property-list/itsappusesnonexemptencryption';
+// Store listing text kept in the repository as fastlane metadata (deliver for the App
+// Store, supply for Google Play; F-Droid uses the same Android layout). Limits read
+// 2027-01-02 from App Store Connect Help (App information; Platform version information)
+// and Play Console Help (Create and set up your app, answer 9859152; Metadata, 9898842).
+const ASC_INFO_DOC = 'https://developer.apple.com/help/app-store-connect/reference/app-information/app-and-compliance-information';
+const ASC_VERSION_DOC = 'https://developer.apple.com/help/app-store-connect/reference/app-information/platform-version-information';
+const PLAY_LISTING_DOC = 'https://support.google.com/googleplay/android-developer/answer/9859152';
+const PLAY_METADATA_DOC = 'https://support.google.com/googleplay/android-developer/answer/9898842';
+export const METADATA_LIMITS = Object.freeze({
+  ios: Object.freeze({
+    'name.txt': { label: 'App name', max: 30, min: 2, ref: ASC_INFO_DOC },
+    'subtitle.txt': { label: 'Subtitle', max: 30, ref: ASC_INFO_DOC },
+    'keywords.txt': { label: 'Keywords', max: 100, bytes: true, ref: ASC_VERSION_DOC },
+    'promotional_text.txt': { label: 'Promotional text', max: 170, ref: ASC_VERSION_DOC },
+    'description.txt': { label: 'Description', max: 4000, ref: ASC_VERSION_DOC },
+    'release_notes.txt': { label: "What's New", max: 4000, ref: ASC_VERSION_DOC },
+    'notes.txt': { label: 'App Review notes', max: 4000, bytes: true, ref: ASC_VERSION_DOC },
+  }),
+  android: Object.freeze({
+    'title.txt': { label: 'App name', max: 30, ref: PLAY_LISTING_DOC },
+    'short_description.txt': { label: 'Short description', max: 80, ref: PLAY_LISTING_DOC },
+    'full_description.txt': { label: 'Full description', max: 4000, ref: PLAY_LISTING_DOC },
+  }),
+});
+const IOS_METADATA_FILE = /(^|\/)fastlane\/metadata\/([^/]+)\/(name|subtitle|keywords|promotional_text|description|release_notes)\.txt$/;
+const IOS_REVIEW_NOTES_FILE = /(^|\/)fastlane\/metadata\/review_information\/notes\.txt$/;
+const IOS_NON_LOCALE_DIRS = new Set(['android', 'review_information', 'trade_representative_contact_information', 'app_clip_review_information']);
+const ANDROID_METADATA_FILE = /(^|\/)fastlane\/metadata\/android\/([^/]+)\/(title|short_description|full_description)\.txt$/;
+const OTHER_PLATFORM_TEXT = /\b(Android|Google Play|Play Store|Galaxy Store|AppGallery)\b/i;
+const PLAY_TITLE_CLAIM = /#\s?1\b|\bno\.?\s?1\b|\bnumber one\b|\bbest\b|\bpopular\b|\bapp of the year\b|\bbest of play\b|\beditor'?s'? choice\b|\d+\s?%\s?off\b|[$€£¥₹]\s?\d|\bcash\s?back\b|\bfree for (?:a )?limited time\b/i;
+const PRICE_TEXT = /[$€£¥₹]\s?\d|\b\d+(?:[.,]\d{1,2})?\s?(?:USD|EUR|GBP)\b|\b\d{1,3}\s?%\s?off\b/i;
+const KIDS_TERMS = /\bfor (kids|children)\b/i;
+const HTML_TAG = /<\/?(?:b|i|u|br|p|a|ul|ol|li|strong|em|h[1-6]|div|span)\b[^>]*>/i;
+const EMOJI = /\p{Extended_Pictographic}/u;
 
 // ---------------------------------------------------------------------------
 // Walking the tree
@@ -1688,6 +1722,129 @@ function checkApp(root, view, { now, isTracked, workspaces }) {
     });
   }
 
+  // --- rule: store listing text kept as fastlane metadata -----------------
+  // Only what is written in the repository; App Store Connect and Play Console hold the live copy.
+  {
+    const metaText = (f) => (readText(root, f) || '').replace(/\s+$/, '');
+    const firstLine = (t, re) => { const m = re.exec(t); return m ? { line: lineAt(t, m.index), match: m[0] } : null; };
+    const metaFiles = [];
+    for (const f of files) {
+      let m = IOS_METADATA_FILE.exec(f);
+      if (m && !IOS_NON_LOCALE_DIRS.has(m[2]) && !m[2].startsWith('app_clip')) { metaFiles.push({ f, store: 'ios', locale: m[2], key: `${m[3]}.txt` }); continue; }
+      if (IOS_REVIEW_NOTES_FILE.test(f)) { metaFiles.push({ f, store: 'ios', locale: null, key: 'notes.txt' }); continue; }
+      m = ANDROID_METADATA_FILE.exec(f);
+      if (m) metaFiles.push({ f, store: 'android', locale: m[2], key: `${m[3]}.txt` });
+    }
+    for (const x of metaFiles) {
+      const t = metaText(x.f);
+      if (!t) continue;
+      const lim = METADATA_LIMITS[x.store][x.key];
+      const storeName = x.store === 'ios' ? 'App Store Connect' : 'Google Play';
+      const where = x.locale ? ` (${x.locale})` : '';
+      const size = lim.bytes ? Buffer.byteLength(t, 'utf8') : [...t].length;
+      const unit = lim.bytes ? 'bytes' : 'characters';
+      if (size > lim.max || (lim.min && size < lim.min)) {
+        add({
+          id: 'store-metadata-length', severity: 'blocker', file: x.f,
+          what: `${lim.label}${where} is ${size} ${unit}; ${storeName} allows ${lim.min && size < lim.min ? `at least ${lim.min}` : `at most ${lim.max}`}${lim.bytes ? ' bytes (UTF-8)' : ''}.`,
+          why: `${storeName} does not accept the field over its limit, so the listing cannot be saved and a fastlane upload of it fails.`,
+          fix: `Shorten it to ${lim.max} ${unit} or fewer${lim.bytes ? ' (non-Latin characters take 2 to 4 bytes each)' : ''}.`,
+          guideline: x.store === 'ios' ? 'App Store Connect Help, app information' : 'Play Console Help, store listing',
+          ref: lim.ref,
+        });
+      }
+      if (x.store === 'ios' && x.key !== 'notes.txt') {
+        const other = firstLine(t, OTHER_PLATFORM_TEXT);
+        if (other) {
+          add({
+            id: 'store-metadata-other-platform', severity: 'warning', file: x.f, line: other.line,
+            what: `${lim.label}${where} mentions "${other.match}".`,
+            why: 'Guideline 2.3.10: do not include names, icons or imagery of other mobile platforms or alternative app marketplaces in your app or metadata, unless there is specific, approved interactive functionality.',
+            fix: `Remove "${other.match}" from the App Store text (it can stay in the Google Play listing).`,
+            guideline: 'Apple 2.3.10',
+            ref: `${GUIDELINES_URL}#2.3.10`,
+          });
+        }
+        const kids = firstLine(t, KIDS_TERMS);
+        if (kids && x.key !== 'release_notes.txt') {
+          add({
+            id: 'store-metadata-kids-terms', severity: 'warning', file: x.f, line: kids.line,
+            what: `${lim.label}${where} says "${kids.match}".`,
+            why: 'Guideline 2.3.8: terms like "For Kids" and "For Children" in app metadata are reserved for the Kids Category.',
+            fix: 'If the app is not in the Kids Category, reword it (for example "for families"). If it is, this does not apply.',
+            guideline: 'Apple 2.3.8',
+            ref: `${GUIDELINES_URL}#2.3.8`,
+          });
+        }
+      }
+      if (x.store === 'ios' && (x.key === 'name.txt' || x.key === 'subtitle.txt')) {
+        const price = firstLine(t, PRICE_TEXT);
+        if (price) {
+          add({
+            id: 'store-metadata-price-or-ranking', severity: 'warning', file: x.f, line: price.line,
+            what: `${lim.label}${where} includes a price or discount ("${price.match}").`,
+            why: 'Guideline 2.3.7: app names and subtitles should not include prices, terms or descriptions that are not specific to the metadata type.',
+            fix: 'Take the price out of the name or subtitle; promotional text is the field meant for current offers.',
+            guideline: 'Apple 2.3.7',
+            ref: `${GUIDELINES_URL}#2.3.7`,
+          });
+        }
+      }
+      if (x.store === 'ios' && x.key === 'keywords.txt') {
+        const short = t.split(',').map((k) => k.trim()).filter((k) => k && [...k].length <= 2);
+        if (short.length) {
+          add({
+            id: 'store-metadata-keywords', severity: 'warning', file: x.f,
+            what: `Keywords${where} include ${short.length === 1 ? 'an entry' : `${short.length} entries`} of two characters or fewer: ${short.slice(0, 5).map((k) => `"${k}"`).join(', ')}.`,
+            why: 'App Store Connect asks for keywords of more than two characters each, separated by commas, within 100 bytes.',
+            fix: 'Drop or lengthen them, and use the bytes for words people search for. Your app name and company name are already searchable, so they need not be repeated.',
+            guideline: 'App Store Connect Help, keywords',
+            ref: ASC_VERSION_DOC,
+          });
+        }
+      }
+      if (x.store === 'ios' && x.key === 'description.txt') {
+        const tag = firstLine(t, HTML_TAG);
+        if (tag) {
+          add({
+            id: 'store-metadata-format', severity: 'warning', file: x.f, line: tag.line,
+            what: `Description${where} contains HTML (${tag.match}).`,
+            why: 'App Store Connect: the description should be plain text, with line breaks as needed; HTML is not supported, so the tags show as text.',
+            fix: 'Remove the tags and use line breaks.',
+            guideline: 'App Store Connect Help, description',
+            ref: ASC_VERSION_DOC,
+          });
+        }
+      }
+      if (x.store === 'android' && x.key === 'title.txt') {
+        const claim = firstLine(t, PLAY_TITLE_CLAIM);
+        if (claim) {
+          add({
+            id: 'store-metadata-price-or-ranking', severity: 'warning', file: x.f, line: claim.line,
+            what: `App name${where} on Google Play includes "${claim.match}".`,
+            why: "Google Play's Metadata policy: do not use text in the app title that indicates store performance or ranking, price or promotional information, or relations to Google Play programs (for example '#1', 'Popular', '10% off', 'Editor's choice').",
+            fix: 'Take it out of the title. If it is part of your brand name, this does not apply.',
+            guideline: 'Google Play Metadata policy',
+            ref: PLAY_METADATA_DOC,
+          });
+        }
+        const letters = t.replace(/[^\p{L}]/gu, '');
+        const caps = letters.length >= 4 && letters === letters.toUpperCase() && letters !== letters.toLowerCase();
+        const emoji = EMOJI.test(t);
+        if (caps || emoji) {
+          add({
+            id: 'store-metadata-format', severity: 'warning', file: x.f,
+            what: `App name${where} on Google Play ${[emoji && 'uses an emoji', caps && 'is in ALL CAPS'].filter(Boolean).join(' and ')}.`,
+            why: "Google Play's Metadata policy: don't use emojis, emoticons or repeated special characters in the title, and avoid ALL CAPS unless it is part of your brand name.",
+            fix: 'Use the plain name. Keep capitals only if that is how the brand is written.',
+            guideline: 'Google Play Metadata policy',
+            ref: PLAY_METADATA_DOC,
+          });
+        }
+      }
+    }
+  }
+
   // --- reminder: App Store Connect age-rating questions --------------------
   if (ios && now < new Date(`${ASC_AGE_RATING.due}T00:00:00Z`)) {
     add({
@@ -1829,6 +1986,7 @@ export const DECISION_CHECKS = Object.freeze({
   'play-restricted-permission': 'whether you keep the permission and fill in the Play Console declaration, or remove it',
   'signing-material-committed': 'rotating the committed keys; never paste key files or passwords into a chat',
   'asc-age-rating-questions': 'answering the questions in App Store Connect',
+  'store-metadata-kids-terms': 'whether the app is in the Kids Category',
 });
 
 export function fixPrompt(f) {
@@ -1891,6 +2049,12 @@ export const CHECKS = Object.freeze([
   C('account-deletion-missing', 'both', 'warning', 'The app creates accounts and nothing in the code looks like a way to delete one (heuristic).', 'Apple 5.1.1(v), Google Play account deletion'),
   C('dev-host-in-shipped-code', 'both', 'warning', 'localhost, a LAN address or an ngrok host in app code, not behind a debug flag.', 'Apple 2.1'),
   C('signing-material-committed', 'both', 'warning', 'A release keystore, .p12, .p8, signing passwords or a service account key is committed to git (no value is printed).', 'Android app signing, Flutter docs'),
+  C('store-metadata-length', 'both', 'blocker', 'A store listing field in fastlane/metadata is over its App Store Connect or Google Play limit.', 'App Store Connect Help, Play Console Help'),
+  C('store-metadata-other-platform', 'ios', 'warning', 'App Store listing text names Android, Google Play or another app store.', 'Apple 2.3.10'),
+  C('store-metadata-kids-terms', 'ios', 'warning', 'App Store listing text says "for kids" or "for children", which is reserved for the Kids Category.', 'Apple 2.3.8'),
+  C('store-metadata-price-or-ranking', 'both', 'warning', 'A price in the App Store name or subtitle, or a ranking, price or promotion claim in the Google Play title.', 'Apple 2.3.7, Google Play Metadata policy'),
+  C('store-metadata-keywords', 'ios', 'warning', 'App Store keywords with entries of two characters or fewer.', 'App Store Connect Help'),
+  C('store-metadata-format', 'both', 'warning', 'HTML in the App Store description, or an emoji or ALL CAPS in the Google Play title.', 'App Store Connect Help, Google Play Metadata policy'),
 ]);
 
 /** The catalog as text, optionally for one platform ('ios', 'android'); 'both' checks are always included. */

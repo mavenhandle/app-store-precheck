@@ -30,6 +30,12 @@ A finding is a risk to look at, not a prediction of what App Review or Google Pl
 | `subscription-terms-missing`: a subscription library or subscription API and no Terms of Use / EULA link in the app code | warning | Apple 3.1.2 |
 | `privacy-manifest-tracking-domains`: `NSPrivacyTracking` is true with no tracking domains | info | Apple privacy manifest |
 | `export-compliance-key-missing`, `asc-age-rating-questions` | info | Apple docs and developer news |
+| `store-metadata-length`: a store listing field kept as fastlane metadata (`fastlane/metadata/<locale>/*.txt` for the App Store, `fastlane/metadata/android/<locale>/*.txt` for Google Play) is over its limit: App Store name 2–30 characters, subtitle 30, keywords 100 bytes, promotional text 170, description and What's New 4,000, App Review notes 4,000 bytes; Play app name 30, short description 80, full description 4,000 | blocker | [App Store Connect Help](https://developer.apple.com/help/app-store-connect/reference/app-information/platform-version-information), [Play Console Help](https://support.google.com/googleplay/android-developer/answer/9859152) |
+| `store-metadata-other-platform`: App Store listing text (not the review notes) names Android, Google Play, Play Store, Galaxy Store or AppGallery | warning | Apple 2.3.10 |
+| `store-metadata-kids-terms`: App Store listing text says "for kids" or "for children"; reserved for the Kids Category, which the scanner cannot see, so it is a question for you | warning | Apple 2.3.8 |
+| `store-metadata-price-or-ranking`: a price or discount in the App Store name or subtitle; or "#1", "best", "popular", "Editor's choice", a price or a discount in the Google Play title | warning | Apple 2.3.7, [Google Play Metadata policy](https://support.google.com/googleplay/android-developer/answer/9898842) |
+| `store-metadata-keywords`: App Store keywords with entries of two characters or fewer | warning | App Store Connect Help |
+| `store-metadata-format`: HTML tags in the App Store description; an emoji or ALL CAPS in the Google Play title | warning | App Store Connect Help, Google Play Metadata policy |
 
 The text inside each finding (its What, Why and Fix lines) is written by the scanner and
 cites the guideline or policy it comes from. Where that text and this table differ in tone,

@@ -58,6 +58,12 @@ and examples are never checked or used as evidence.
 | `iap-without-restore` | warning | Apple 3.1.1 |
 | `subscription-terms-missing` | warning (heuristic) | Apple 3.1.2 |
 | `export-compliance-key-missing` | info | Apple ITSAppUsesNonExemptEncryption |
+| `store-metadata-length` | blocker: a `fastlane/metadata` field over its App Store Connect or Play Console limit | App Store Connect Help, Play Console Help |
+| `store-metadata-other-platform` | warning: App Store text names Android, Google Play or another store | Apple 2.3.10 |
+| `store-metadata-kids-terms` | warning: "for kids" / "for children" outside the Kids Category | Apple 2.3.8 |
+| `store-metadata-price-or-ranking` | warning: a price in the App Store name/subtitle, or a ranking/price/promo claim in the Play title | Apple 2.3.7, Google Play Metadata policy |
+| `store-metadata-keywords` | warning: keywords of two characters or fewer | App Store Connect Help |
+| `store-metadata-format` | warning: HTML in the App Store description, emoji or ALL CAPS in the Play title | App Store Connect Help, Google Play Metadata policy |
 | `asc-age-rating-questions` | info, until 12 Jan 2027 | Apple developer news |
 
 ## How to use the result
@@ -100,7 +106,7 @@ from the scanner's findings. Never say the app will be approved.
 
 These are local file checks, not a full review. When you finish, pass on the
 report's closing line once: what this check does not cover (privacy labels and
-the Play Data safety form, store listing and metadata, deeper code paths) and
+the Play Data safety form, screenshots and store listing text that is not in the repository, deeper code paths) and
 the mavenhandle.com link it prints. One line, no prices.
 
 ## As an MCP tool
